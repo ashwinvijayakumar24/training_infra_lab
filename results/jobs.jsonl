@@ -1,0 +1,15 @@
+{"job_id": "17657765", "submit_unix": 1798233746, "what": "prepare_data"}
+{"job_id": "17657773", "submit_unix": 1798233760, "gpu": "h200", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/h200"}
+{"job_id": "17657774", "submit_unix": 1798233760, "gpu": "l40s", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/l40s"}
+{"job_id": "17657775", "submit_unix": 1798233761, "gpu": "h100", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/h100"}
+{"job_id": "17658006", "submit_unix": 1798234060, "gpu": "h200", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/h200_x2 max_steps=200"}
+{"job_id": "17658023", "submit_unix": 1798234097, "gpu": "l40s", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/l40s_x2 max_steps=200"}
+{"job_id": "17658030", "submit_unix": 1798234125, "gpu": "a100", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/a100_x2 max_steps=200"}
+{"job_id": "17658060", "submit_unix": 1798234163, "gpu": "h200", "ngpus": 1, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/h200_x1 max_steps=200"}
+{"job_id": "17658103", "submit_unix": 1798234209, "gpu": "l40s", "ngpus": 1, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/l40s_x1 max_steps=200"}
+{"job_id": "17658934", "submit_unix": 1798236082, "gpu": "h200", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/h200"}
+{"job_id": "17658935", "submit_unix": 1798236082, "gpu": "l40s", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/l40s"}
+{"job_id": "17658936", "submit_unix": 1798236082, "gpu": "h100", "ngpus": 4, "time": "00:20:00", "args": "til.bench.smoke out=results/m0/queue_race/h100"}
+{"job_id": "17658937", "submit_unix": 1798236082, "gpu": "h200", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/h200_x2 max_steps=200"}
+{"job_id": "17658938", "submit_unix": 1798236082, "gpu": "l40s", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/l40s_x2 max_steps=200"}
+{"job_id": "17658939", "submit_unix": 1798236083, "gpu": "a100", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/a100_x2 max_steps=200"}

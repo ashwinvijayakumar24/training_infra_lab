@@ -153,3 +153,39 @@ with bfloat16 ran at about **445,000 tokens per second** on synthetic tokens. An
 |---|---|---|---|
 | 1 x H200, 15 min | 16:29:23 | 16:35:14 | 5 min 51 s |
 | 2 x H200, 15 min | 16:27:37 | 16:37:03 | 9 min 26 s |
+
+**F0.19 The fix for F0.16 is confirmed (job 17658937, 2 x H200, 41 s).** DDP with two
+ranks ran 200 steps, an evaluation and a checkpoint. Files:
+`results/m0/queue_probe/h200_x1/` and `h200_x2/`. Both runs use the 30M model, batch 32
+x 512 tokens per GPU, bfloat16, synthetic tokens.
+
+| | 1 x H200 | 2 x H200 |
+|---|---|---|
+| Tokens per second (last 10 steps) | 448,248 | 881,900 |
+| Step time | 36.5 ms | 37.2 ms |
+| Forward | 13.6 ms | 13.7 ms |
+| Backward (includes DDP's gradient all-reduce) | 20.9 ms | 21.4 ms |
+| Optimizer | 1.2 ms | 1.2 ms |
+| Data | 0.33 ms | 0.32 ms |
+| Stop-flag and loss all-reduce | 0.18 ms | 0.21 ms |
+| Peak GPU memory | 11.8 GB | 11.8 GB |
+
+What this shows, with the caveat that it is one short run of each:
+
+- Two GPUs gave 1.97 times the throughput at the same per-GPU batch, a weak-scaling
+  efficiency of 98%. Prediction P2.5 expects the 30M model to fall below 70% at 4 GPUs;
+  this 2-GPU point is not that test, but it makes P2.5 look doubtful.
+- DDP's gradient exchange added about 0.5 ms to a 21 ms backward pass.
+- Data loading from memory-mapped shards is 0.9% of a step, consistent with P1.2.
+- The per-step agreement all-reduce (decision D6) costs about 0.2 ms, 0.5% of a step.
+- Writing a checkpoint of the 30M model took 1.3 s.
+
+**F0.20 The H200 node (`node.json`).** 8 x H200 with 144 GB each, 64 cores of Xeon
+Platinum 8562Y+ on 2 sockets, 2 TB of memory. `nvidia-smi topo -m` reports `NV18`
+between the two GPUs: they are joined directly by 18 NVLink lanes, so GPU-to-GPU traffic
+does not go through the host's PCIe bus.
+
+**F0.21 Queue waits, updated.** The resubmitted 2 x H200 probe waited 34 min 50 s
+(submitted 17:01:22, started 17:36:12), against 9 min 26 s for the same request half an
+hour earlier. Waits for an identical request vary several-fold. After 35 minutes no
+4-GPU job, no L40S job and no A100 job had started.

@@ -1,0 +1,22 @@
+{
+ "time_unix": 1798238186.345801,
+ "host": "atl1-1-02-014-9-0.pace.gatech.edu",
+ "slurm": {
+  "SLURM_JOB_GPUS": "1,3",
+  "SLURM_JOB_PARTITION": "gpu-h200",
+  "SLURM_JOB_QOS": "embers",
+  "SLURM_CPUS_PER_TASK": "8",
+  "SLURM_NTASKS": "2",
+  "CUDA_VISIBLE_DEVICES": "0,1",
+  "SLURM_MEM_PER_NODE": "98304",
+  "SLURM_JOB_ID": "17658937",
+  "SLURM_JOB_NODELIST": "atl1-1-02-014-9-0",
+  "SLURM_STEP_GPUS": "1,3"
+ },
+ "gpus": "0, NVIDIA H200, 143771 MiB, 620.70.10, 00000000:3B:00.0\n1, NVIDIA H200, 143771 MiB, 620.70.10, 00000000:5D:00.0",
+ "topology": "\u001b[4mGPU0\tGPU1\tNIC0\tNIC1\tNIC2\tNIC3\tNIC4\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV18\tPIX\tNODE\tSYS\tSYS\tSYS\t2,6,10,14,34,38,42,46\t1\t\tN/A\nGPU1\tNV18\t X \tSYS\tSYS\tSYS\tSYS\tSYS\t16,20,24,28,32,36,40,44\t0\t\tN/A\nNIC0\tPIX\tSYS\t X \tNODE\tSYS\tSYS\tSYS\t\t\t\t\nNIC1\tNODE\tSYS\tNODE\t X \tSYS\tSYS\tSYS\t\t\t\t\nNIC2\tSYS\tSYS\tSYS\tSYS\t X \tSYS\tSYS\t\t\t\t\nNIC3\tSYS\tSYS\tSYS\tSYS\tSYS\t X \tSYS\t\t\t\t\nNIC4\tSYS\tSYS\tSYS\tSYS\tSYS\tSYS\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_0\n  NIC1: mlx5_1\n  NIC2: mlx5_2\n  NIC3: mlx5_3\n  NIC4: mlx5_4",
+ "nvlink": "GPU 0: NVIDIA H200 (UUID: GPU-c0239183-b7f8-10aa-11ef-b7e9c10a4235)\n\t Link 0: 26.562 GB/s\n\t Link 1: 26.562 GB/s\n\t Link 2: 26.562 GB/s\n\t Link 3: 26.562 GB/s\n\t Link 4: 26.562 GB/s\n\t Link 5: 26.562 GB/s\n\t Link 6: 26.562 GB/s\n\t Link 7: 26.562 GB/s\n\t Link 8: 26.562 GB/s\n\t Link 9: 26.562 GB/s\n\t Link 10: 26.562 GB/s\n\t Link 11: 26.562 GB/s\n\t Link 12: 26.562 GB/s\n\t Link 13: 26.562 GB/s\n\t Link 14: 26.562 GB/s\n\t Link 15: 26.562 GB/s\n\t Link 16: 26.562 GB/s\n\t Link 17: 26.562 GB/s\nGPU 1: NVIDIA H200 (UUID: GPU-cf340719-f934-9da3-3608-f815b5cfc290)\n\t Link 0: 26.562 GB/s\n\t Link 1: 26.562 GB/s\n\t Link 2: 26.562 GB/s\n\t Link 3: 26.562 GB/s\n\t Link 4: 26.562 GB/s\n\t Link 5: 26.562 GB/s\n\t Link 6: 26.562 GB/s\n\t Link 7: 26.562 GB/s\n\t Link 8: 26.562 GB/s\n\t Link 9: 26.562 GB/s\n\t Link 10: 26.562 GB/s\n\t Link 11: 26.562 GB/s\n\t Link 12: 26.562 GB/s\n\t Link 13: 26.562 GB/s\n\t Link 14: 26.562 GB/s\n\t Link 15: 26.562 GB/s\n\t Link 16: 26.562 GB/s\n\t Link 17: 26.562 GB/s",
+ "cpu": "CPU(s):                                  64\nModel name:                              INTEL(R) XEON(R) PLATINUM 8562Y+\nSocket(s):                               2\nCPU(s) scaling MHz:                      100%\nNUMA node(s):                            4",
+ "mem": "total        used        free      shared  buff/cache   available\nMem:            2014         109        1744           5         173        1905",
+ "node_gres": "Gres=gpu:h200:8(S:0-3)\n   CfgTRES=cpu=64,mem=2063000M,billing=727248,gres/gpu=8,gres/gpu:h200=8\n   AllocTRES=cpu=49,mem=1100G,gres/gpu=8,gres/gpu:h200=8"
+}
