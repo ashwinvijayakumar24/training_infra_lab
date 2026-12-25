@@ -21,18 +21,17 @@ def test_gpt2_parameter_count_matches_the_published_one():
     assert block * s.n_layer + (s.vocab + s.ctx) * s.d_model + 2 * s.d_model == 1_557_611_200
 
 
-def test_rank_slices_partition_the_global_batch(toy_data):
+def test_rank_and_micro_batch_slices_partition_the_global_batch(toy_data):
     d = TokenData(toy_data, "train", 64, verify=True)
-    whole, _ = d.gather(d.positions(seed=1, step=7, micro=0, global_batch=8))
-    for world in (1, 2, 4):
-        parts = [d.batch(1, 7, 0, r, world, 8 // world)[0] for r in range(world)]
-        rebuilt = torch.empty_like(whole)
-        for r, p in enumerate(parts):
-            rebuilt[r::world] = p
-        assert torch.equal(rebuilt, whole)
-    x, y = d.batch(1, 7, 0, 0, 1, 8)
-    assert torch.equal(x[:, 1:], y[:, :-1])
-    assert not np.array_equal(d.positions(1, 7, 0, 8), d.positions(1, 8, 0, 8))
+    whole, _ = d.gather(d.positions(seed=1, step=7, n=8))
+    for world, accum in ((1, 1), (2, 1), (4, 1), (1, 4), (2, 2)):
+        bs = 8 // world // accum
+        rows = [tuple(r.tolist()) for m in range(accum) for k in range(world)
+                for r in d.batch(1, 7, m, accum, k, world, bs)[0]]
+        assert sorted(rows) == sorted(tuple(r.tolist()) for r in whole), (world, accum)
+    x, y = d.batch(1, 7, 0, 1, 0, 1, 8)
+    assert torch.equal(x, whole) and torch.equal(x[:, 1:], y[:, :-1])
+    assert not np.array_equal(d.positions(1, 7, 8), d.positions(1, 8, 8))
 
 
 def test_lr_schedule_and_config_overrides():

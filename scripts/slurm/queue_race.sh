@@ -6,7 +6,7 @@
 #   scripts/slurm/queue_race.sh report        # wait times of the race jobs so far
 #
 # RACE_TYPES picks the GPU types (default: h200 l40s h100; A100 nodes have 2 GPUs each, so
-# they cannot host a 4-GPU single-node job: docs/FINDINGS.md F0.7).
+# they cannot host a 4-GPU single-node job: docs/FINDINGS.md F0.8).
 #
 # Each job runs a 2-minute DDP smoke run on synthetic data and records the node's GPUs.
 # Job IDs go to results/m0/queue_race/jobs.txt. Cancel the losers by hand, by ID, once

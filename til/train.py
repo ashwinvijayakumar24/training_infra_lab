@@ -67,7 +67,7 @@ def evaluate(model, data: TokenData, cfg: Config, dist: Dist) -> float:
     model.eval()
     total = 0.0
     for i in range(cfg.eval_batches):
-        x, y = data.batch(cfg.seed, i, 0, dist.rank, dist.world, cfg.batch_size)
+        x, y = data.batch(cfg.seed, i, 0, 1, dist.rank, dist.world, cfg.batch_size)
         with autocast(cfg, dist.device):
             total += model(x.to(dist.device), y.to(dist.device)).item()
     model.train()
@@ -148,7 +148,7 @@ def train(cfg: Config) -> int:
         loss_sum = torch.zeros((), device=dist.device)
         for micro in range(cfg.accum):
             with timer.section("data"):
-                x, y = train_data.batch(cfg.seed, step, micro, dist.rank, dist.world, cfg.batch_size)
+                x, y = train_data.batch(cfg.seed, step, micro, cfg.accum, dist.rank, dist.world, cfg.batch_size)
                 x, y = x.to(dist.device, non_blocking=True), y.to(dist.device, non_blocking=True)
             with timer.section("forward"), autocast(cfg, dist.device):
                 loss = net(x, y) / cfg.accum

@@ -39,6 +39,14 @@ def test_two_ranks_match_one_rank_with_the_same_global_batch(run, tmp_path):
         assert abs(a[step] - b[step]) < 2e-5 * abs(a[step]), (step, a[step], b[step])
 
 
+def test_accumulated_micro_batches_match_one_large_batch(run, tmp_path):
+    _ok(run(tmp_path / "one", n=1, batch_size=8, accum=1, max_steps=10, ckpt_every=0))
+    _ok(run(tmp_path / "acc", n=1, batch_size=2, accum=4, max_steps=10, ckpt_every=0))
+    a, b = losses(tmp_path / "one"), losses(tmp_path / "acc")
+    for step in a:
+        assert abs(a[step] - b[step]) < 2e-5 * abs(a[step]), (step, a[step], b[step])
+
+
 def test_dropout_breaks_the_match_with_one_large_batch(run, tmp_path):
     _ok(run(tmp_path / "one", n=1, batch_size=8, max_steps=5, ckpt_every=0, dropout=0.2))
     _ok(run(tmp_path / "two", n=2, batch_size=4, max_steps=5, ckpt_every=0, dropout=0.2))

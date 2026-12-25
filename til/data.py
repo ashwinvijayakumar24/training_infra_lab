@@ -5,14 +5,18 @@
 SHA-256. Shards are memory-mapped: the operating system pages them in on demand and keeps
 them in its file cache, so nothing is "loaded".
 
-**Sampling.** Step ``s`` of a run draws one GLOBAL list of start positions from
-``(seed, split, s, micro)``. Rank ``r`` of ``W`` takes entries ``r, r+W, r+2W, ...``.
-Consequences, each of which an experiment relies on:
+**Sampling.** Optimizer step ``s`` draws one GLOBAL list of start positions from
+``(seed, split, s)``, of length ``batch_size * world * accum``. Micro-batch ``m`` is the
+``m``-th block of ``batch_size * world`` entries, and rank ``r`` of ``W`` takes entries
+``r, r+W, r+2W, ...`` of that block. So the set of sequences behind one optimizer step
+depends only on the step and the total count, not on how the count is split across ranks
+or micro-batches. Consequences, each of which an experiment relies on:
 
 - No loader state exists, so a checkpoint needs only the step number to resume the data
   stream exactly.
 - 1 rank with batch 64 and 4 ranks with batch 16 see the same 64 sequences, so the DDP
   gradient can be compared with the single-process one (M2).
+- 4 accumulated micro-batches of 16 see the same 64 sequences as one batch of 64 (M1).
 - A run saved at one world size and resumed at another continues the same data stream (M5).
 
 At real scale one assigns whole shards to ranks instead, because a global random index
@@ -90,10 +94,10 @@ class TokenData:
         self.n_starts = int(self.cum[-1])
         self.tokens = int(sum(m.size for m in self.shards))
 
-    def positions(self, seed: int, step: int, micro: int, global_batch: int) -> np.ndarray:
-        """The global batch for (step, micro): ``global_batch`` start positions."""
-        rng = np.random.default_rng([seed, SPLIT_IDS[self.split], step, micro])
-        return rng.integers(0, self.n_starts, size=global_batch)
+    def positions(self, seed: int, step: int, n: int) -> np.ndarray:
+        """The global batch for optimizer step ``step``: ``n`` start positions."""
+        rng = np.random.default_rng([seed, SPLIT_IDS[self.split], step])
+        return rng.integers(0, self.n_starts, size=n)
 
     def gather(self, positions: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
         """Inputs and next-token targets for the given start positions (CPU int64)."""
@@ -105,7 +109,9 @@ class TokenData:
         t = torch.from_numpy(x)
         return t[:, :-1].contiguous(), t[:, 1:].contiguous()
 
-    def batch(self, seed: int, step: int, micro: int, rank: int, world: int,
+    def batch(self, seed: int, step: int, micro: int, accum: int, rank: int, world: int,
               batch_size: int) -> tuple[torch.Tensor, torch.Tensor]:
-        """This rank's slice of the global batch of ``batch_size * world`` sequences."""
-        return self.gather(self.positions(seed, step, micro, batch_size * world)[rank::world])
+        """This rank's slice of micro-batch ``micro`` of the step's global batch."""
+        per_micro = batch_size * world
+        block = self.positions(seed, step, per_micro * accum)[micro * per_micro:(micro + 1) * per_micro]
+        return self.gather(block[rank::world])
