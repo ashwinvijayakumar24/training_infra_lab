@@ -46,7 +46,7 @@ class RawTextSamples(Dataset):
         if self._file is None:  # opened lazily, once per worker process
             import tiktoken
 
-            self._file = open(self.path, "rb")
+            self._file = open(self.path, "rb")  # noqa: SIM115 (kept open for the worker's lifetime)
             self._enc = tiktoken.get_encoding("gpt2")
         rng = np.random.default_rng([self.seed, i])
         need = self.seq_len + 1
