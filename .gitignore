@@ -1,0 +1,32 @@
+# results/ and *.md are deliberately NOT ignored: every number this repo reports must
+# resolve to a committed file.
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local environment and secrets
+.env
+.DS_Store
+scripts/slurm/site.env
+
+# Private working notes (plan, study guides): kept locally, never committed
+private/
+
+# Data and weights: large, rebuilt by scripts/prepare_data.py
+data/
+*.bin
+*.pt
+*.safetensors
+
+# Slurm job logs; the per-run artifacts in results/ are committed instead
+logs/
+slurm-*.out
+
+# Checkpoints (GBs; deleted when a run finishes) and atomic-write temp directories
+results/**/ckpt/
+results/**/*.tmp/
