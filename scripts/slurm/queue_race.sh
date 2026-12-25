@@ -28,7 +28,7 @@ fi
 
 N=${1:-4}; TIME=${2:-00:30:00}
 for gpu in ${RACE_TYPES:-h200 l40s h100}; do
-  job=$(TIL_JOB_NAME="til-race-$gpu" TIL_RESUBMIT=0 "$HERE/submit.sh" "$gpu" "$N" "$TIME" \
+  job=$(TIL_JOB_NAME="til-race-$gpu" TIL_RESUBMIT=0 bash "$HERE/submit.sh" "$gpu" "$N" "$TIME" \
         til.bench.smoke "out=results/m0/queue_race/$gpu") || { echo "$gpu: submit failed"; continue; }
   echo "$gpu $job" | tee -a "$DIR/jobs.txt"
 done
