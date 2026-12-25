@@ -103,7 +103,7 @@ class TokenData:
             off = int(p - (self.cum[s - 1] if s else 0))
             x[i] = self.shards[s][off:off + self.seq_len + 1]
         t = torch.from_numpy(x)
-        return t[:, :-1], t[:, 1:]
+        return t[:, :-1].contiguous(), t[:, 1:].contiguous()
 
     def batch(self, seed: int, step: int, micro: int, rank: int, world: int,
               batch_size: int) -> tuple[torch.Tensor, torch.Tensor]:

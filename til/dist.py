@@ -1,0 +1,108 @@
+"""Process-group setup: who am I (rank), how many of us are there (world size), and how
+do we find each other.
+
+A distributed job is N ordinary Python processes ("ranks"), one per GPU, that each run
+the same script. They differ only in their rank number. Rank 0 opens a TCP port; the
+others connect to it (the "rendezvous") and from then on can run collective operations
+such as all-reduce (every rank contributes a tensor and every rank receives the combined
+result).
+
+The rank and world size come from the launcher's environment:
+
+- ``srun`` (how jobs run on the cluster, docs/DECISIONS.md D3) sets ``SLURM_PROCID`` and
+  ``SLURM_NTASKS``.
+- ``scripts/launch_local.py`` and ``torchrun`` set ``RANK`` and ``WORLD_SIZE``.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from datetime import timedelta
+
+import torch
+import torch.distributed as td
+
+
+@dataclass
+class Dist:
+    rank: int
+    world: int
+    device: torch.device
+    active: bool  # a process group exists (collectives are allowed)
+
+    @property
+    def main(self) -> bool:
+        return self.rank == 0
+
+
+def _env_int(*names: str, default: int) -> int:
+    for n in names:
+        if os.environ.get(n, "") != "":
+            return int(os.environ[n])
+    return default
+
+
+def pick_device(local_rank: int) -> torch.device:
+    if os.environ.get("TIL_DEVICE"):
+        return torch.device(os.environ["TIL_DEVICE"])
+    if not torch.cuda.is_available():
+        return torch.device("cpu")
+    # srun --gpus-per-task=1 shows each task exactly one GPU (index 0). If every GPU is
+    # visible instead (torchrun, or a manual launch), take the one matching the local rank.
+    n = torch.cuda.device_count()
+    return torch.device("cuda", local_rank % n if n > 1 else 0)
+
+
+def init_dist(want_group: bool) -> Dist:
+    rank = _env_int("RANK", "SLURM_PROCID", default=0)
+    world = _env_int("WORLD_SIZE", "SLURM_NTASKS", default=1)
+    local_rank = _env_int("LOCAL_RANK", "SLURM_LOCALID", default=rank)
+    device = pick_device(local_rank)
+    if device.type == "cuda":
+        torch.cuda.set_device(device)
+    active = want_group or world > 1
+    if active:
+        # Rank 0 listens on MASTER_ADDR:MASTER_PORT. Under srun, SLURM_LAUNCH_NODE_IPADDR is
+        # the node that ran srun, which is also where task 0 runs. The port is derived from
+        # the job ID so two jobs sharing a node do not collide.
+        os.environ.setdefault("MASTER_ADDR", os.environ.get("SLURM_LAUNCH_NODE_IPADDR", "127.0.0.1"))
+        os.environ.setdefault("MASTER_PORT", str(20000 + _env_int("SLURM_JOB_ID", default=os.getppid()) % 20000))
+        os.environ["RANK"], os.environ["WORLD_SIZE"] = str(rank), str(world)
+        backend = "nccl" if device.type == "cuda" else "gloo"
+        timeout = timedelta(seconds=_env_int("TIL_DIST_TIMEOUT_S", default=1800))
+        td.init_process_group(backend=backend, timeout=timeout)
+    return Dist(rank=rank, world=world, device=device, active=active)
+
+
+def barrier(dist: Dist) -> None:
+    """Block until every rank has reached this line."""
+    if dist.active:
+        td.barrier()
+
+
+def all_reduce_sum(values: list[float], dist: Dist) -> list[float]:
+    """Sum a short list of numbers across ranks. Costs one small collective and, on a
+    GPU, one synchronisation (the result must be read back)."""
+    if not dist.active:
+        return list(values)
+    t = torch.tensor(values, dtype=torch.float64, device=dist.device)
+    td.all_reduce(t, op=td.ReduceOp.SUM)
+    return t.tolist()
+
+
+def wrap_model(model: torch.nn.Module, parallel: str, dist: Dist, bucket_view: bool = False) -> torch.nn.Module:
+    """Returns the module to call in the training loop. ``model`` itself stays the
+    module to save and to evaluate parameter counts on."""
+    if parallel == "none":
+        return model
+    if parallel == "ddp":
+        from torch.nn.parallel import DistributedDataParallel
+
+        ids = [dist.device.index] if dist.device.type == "cuda" else None
+        return DistributedDataParallel(model, device_ids=ids, gradient_as_bucket_view=bucket_view)
+    raise ValueError(f"parallel={parallel!r} is not implemented yet")
+
+
+def shutdown(dist: Dist) -> None:
+    if dist.active and td.is_initialized():
+        td.destroy_process_group()
