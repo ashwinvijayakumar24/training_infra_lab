@@ -133,6 +133,12 @@ def train(cfg: Config) -> int:
     net = wrap_model(model, cfg.parallel, dist, cfg.ddp_bucket_view)
     train_data = TokenData(cfg.data_dir, "train", seq_len)
     val_data = TokenData(cfg.data_dir, "val", seq_len) if cfg.eval_every else None
+    slow = None
+    if cfg.loader == "tokenize":
+        from til.slow_data import slow_batches
+
+        slow = slow_batches(cfg.raw_text, seq_len, cfg.batch_size, cfg.seed, dist.rank, dist.world,
+                            cfg.loader_workers, cfg.loader_pin)
     tokens_per_step = cfg.batch_size * dist.world * cfg.accum * seq_len
     timer = StepTimer(cfg.timing, dist.device)
     last_ckpt_s, last_save_s = train_s, None
@@ -148,7 +154,10 @@ def train(cfg: Config) -> int:
         loss_sum = torch.zeros((), device=dist.device)
         for micro in range(cfg.accum):
             with timer.section("data"):
-                x, y = train_data.batch(cfg.seed, step, micro, cfg.accum, dist.rank, dist.world, cfg.batch_size)
+                if slow is not None:
+                    x, y = next(slow)
+                else:
+                    x, y = train_data.batch(cfg.seed, step, micro, cfg.accum, dist.rank, dist.world, cfg.batch_size)
                 x, y = x.to(dist.device, non_blocking=True), y.to(dist.device, non_blocking=True)
             with timer.section("forward"), autocast(cfg, dist.device):
                 loss = net(x, y) / cfg.accum

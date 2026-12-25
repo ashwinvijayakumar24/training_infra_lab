@@ -20,6 +20,12 @@ class Config:
     # ---- data
     data_dir: str = "data/tinystories"
     seq_len: int = 0  # 0 = the model's context length
+    # loader: "shards" (pre-tokenised, til/data.py) or "tokenize" (til/slow_data.py: tokenise
+    # raw text per sample; for the data-loading experiment only)
+    loader: str = "shards"
+    raw_text: str = "data/raw/TinyStoriesV2-GPT4-train.txt"
+    loader_workers: int = 0
+    loader_pin: bool = True
     # ---- batch. The GLOBAL batch per optimizer step is batch_size * world_size * accum.
     batch_size: int = 32  # sequences per rank per micro-batch
     accum: int = 1  # micro-batches accumulated before one optimizer step
