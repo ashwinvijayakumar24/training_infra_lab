@@ -54,7 +54,7 @@ a run that keeps resuming from the same step.
 | Where | Launcher | Rank and world size come from |
 |---|---|---|
 | Laptop, tests | `scripts/launch_local.py -n N` | `RANK`, `WORLD_SIZE` |
-| Cluster | `srun --ntasks=N --gpus-per-task=1` in `job.sbatch` | `SLURM_PROCID`, `SLURM_NTASKS` |
+| Cluster | `srun --ntasks=N` in `job.sbatch` | `SLURM_PROCID`, `SLURM_NTASKS` |
 
 Rank 0 listens on a port derived from the job ID; the others connect to it.
 

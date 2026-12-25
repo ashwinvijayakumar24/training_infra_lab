@@ -47,8 +47,9 @@ def pick_device(local_rank: int) -> torch.device:
         return torch.device(os.environ["TIL_DEVICE"])
     if not torch.cuda.is_available():
         return torch.device("cpu")
-    # srun --gpus-per-task=1 shows each task exactly one GPU (index 0). If every GPU is
-    # visible instead (torchrun, or a manual launch), take the one matching the local rank.
+    # Every rank sees all of the job's GPUs and takes the one matching its local rank,
+    # as under torchrun. Showing each rank a single private GPU (srun --gpus-per-task=1)
+    # made NCCL fail with "invalid device ordinal" (docs/FINDINGS.md F0.16).
     n = torch.cuda.device_count()
     return torch.device("cuda", local_rank % n if n > 1 else 0)
 

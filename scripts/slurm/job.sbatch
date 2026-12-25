@@ -7,7 +7,7 @@
 #
 # Adapted from rl-post-training-systems/scripts/slurm/job.sbatch. What changed for
 # several ranks (docs/DECISIONS.md D3):
-#   - The ranks are started by `srun`, one task per GPU, not by `python &`. Slurm sets
+#   - The ranks are started by `srun`, one task per rank, not by `python &`. Slurm sets
 #     SLURM_PROCID / SLURM_NTASKS in each task; til/dist.py reads them.
 #   - `--kill-on-bad-exit=1`: if one rank dies, Slurm kills the others. Without it the
 #     survivors wait forever in a collective for the dead rank (drill 1).
@@ -132,7 +132,9 @@ if [ "${TIL_LAUNCH:-srun}" = direct ]; then
   # The module starts its own srun steps (til.bench.session) and forwards signals to them.
   "$TIL_PY" -m "$MODULE" ${ARGS[@]+"${ARGS[@]}"} &
 else
-  srun --ntasks="$NRANKS" --gpus-per-task=1 --cpus-per-task="${SLURM_CPUS_PER_TASK:-4}" \
+  # No --gpus-per-task: every rank must see all of the job's GPUs and pick its own by
+  # local rank (til/dist.py). Giving each task one private GPU broke NCCL (FINDINGS F0.16).
+  srun --ntasks="$NRANKS" --cpus-per-task="${SLURM_CPUS_PER_TASK:-4}" \
        --kill-on-bad-exit="${TIL_KILL_ON_BAD_EXIT:-1}" --label \
        "$TIL_PY" -m "$MODULE" ${ARGS[@]+"${ARGS[@]}"} &
 fi

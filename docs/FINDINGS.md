@@ -124,3 +124,32 @@ time limit, so they are usually too late; the race measures the real wait.
 then produced nothing for one to three minutes; other sessions on the same node were
 stuck at the same time. Commands now carry keep-alive options and a timeout, and are
 retried.
+
+## 2026-12-25: first GPU runs
+
+**F0.16 Bug: `srun --gpus-per-task=1` breaks NCCL.** Job 17658006 (2 x H200) failed 25 s
+after starting. Both ranks raised, while constructing `DistributedDataParallel`:
+`NCCL GroupEnd failed ... Cuda failure 101 'invalid device ordinal'`. With
+`--gpus-per-task=1`, Slurm shows each rank a different single GPU, which every rank calls
+`cuda:0`. Each rank could put its model on its GPU, but NCCL, the library that moves
+tensors between GPUs, failed when the ranks connected. The exact reason inside NCCL was
+not investigated. The fix is the arrangement `torchrun` uses: every rank sees all of the
+job's GPUs and takes the one whose index equals its local rank. `job.sbatch` and the
+session driver no longer pass `--gpus-per-task`. This could not have been caught on the
+laptop, which is why the first multi-GPU job was a 15-minute probe and not a long run.
+
+The three pending 4-GPU race jobs and the two pending 2-GPU probes had been submitted with
+the faulty script (Slurm stores the script at submission), so they were cancelled by job
+ID and resubmitted. Their queue wait is counted from the resubmission.
+
+**F0.17 First GPU run (job 17658060, 1 x H200, 32 s).** The PyTorch 2.15.0 CUDA 13.2
+build works with the node's driver (620.70.10). The 30M model at batch 32 x 512 tokens
+with bfloat16 ran at about **445,000 tokens per second** on synthetic tokens. An H200 has
+144 GB of memory.
+
+**F0.18 Queue waits so far (free queue, Christmas afternoon).**
+
+| Request | Submitted | Started | Wait |
+|---|---|---|---|
+| 1 x H200, 15 min | 16:29:23 | 16:35:14 | 5 min 51 s |
+| 2 x H200, 15 min | 16:27:37 | 16:37:03 | 9 min 26 s |

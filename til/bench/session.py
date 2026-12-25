@@ -25,7 +25,7 @@ Behaviour:
   configuration does not waste the allocation. The session's exit code is then 1.
 - ``<out>/session.jsonl`` gets one line per step attempt: name, ranks, exit code, seconds.
 
-Under Slurm each step is ``srun --ntasks=R --gpus-per-task=1 --kill-on-bad-exit=1``.
+Under Slurm each step is ``srun --ntasks=R --kill-on-bad-exit=1``.
 Outside Slurm (tests, a laptop) it is ``scripts/launch_local.py -n R``.
 """
 from __future__ import annotations
@@ -46,7 +46,8 @@ EXIT_REQUEUE = 75
 def step_command(ranks: int, module: str, args: list[str]) -> list[str]:
     py = [sys.executable, "-m", module, *args]
     if os.environ.get("SLURM_JOB_ID"):
-        return ["srun", f"--ntasks={ranks}", "--gpus-per-task=1", "--exact",
+        # every rank sees all the job's GPUs and uses the one matching its rank (F0.16)
+        return ["srun", f"--ntasks={ranks}", "--overlap",
                 f"--cpus-per-task={os.environ.get('SLURM_CPUS_PER_TASK', '4')}",
                 f"--kill-on-bad-exit={os.environ.get('TIL_KILL_ON_BAD_EXIT', '1')}", "--label", *py]
     return [sys.executable, "scripts/launch_local.py", "-n", str(ranks), "--", *py[1:]]
