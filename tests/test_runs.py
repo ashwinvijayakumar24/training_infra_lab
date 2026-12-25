@@ -1,0 +1,84 @@
+"""End-to-end runs on CPU with a tiny model: exact resume, DDP against one large batch,
+and rehearsals of the failure drills. Two ranks talk over the ``gloo`` backend (TCP), the
+CPU stand-in for NCCL on GPUs; the trainer code is the same."""
+from __future__ import annotations
+
+import json
+
+import pytest
+from conftest import losses
+
+from til import checkpoint as ckpt
+from til.preempt import EXIT_REQUEUE
+
+
+def _ok(proc):
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
+
+
+@pytest.mark.parametrize("n", [1, 2])
+def test_resume_after_a_kill_reproduces_the_uninterrupted_run_exactly(run, tmp_path, n):
+    _ok(run(tmp_path / "straight", n=n, max_steps=40, ckpt_every=20))
+    env = {"TIL_FAULT": f"step_25@{n - 1}", "TIL_FAULT_ONCE": str(tmp_path / "fired")}
+    killed = run(tmp_path / "resumed", n=n, env=env, max_steps=40, ckpt_every=20)
+    assert killed.returncode != 0 and (tmp_path / "fired").exists()
+    assert not (tmp_path / "resumed" / "DONE").exists()
+    _ok(run(tmp_path / "resumed", n=n, env=env, max_steps=40, ckpt_every=20))
+    a, b = losses(tmp_path / "straight"), losses(tmp_path / "resumed")
+    assert sorted(b) == list(range(1, 41))  # every step exactly once
+    assert a == b  # bit-identical losses, including the 15 steps after the resume
+    resume = json.loads((tmp_path / "resumed" / "resumes.jsonl").read_text().splitlines()[0])
+    assert resume["step"] == 20 and resume["lost_steps"] == 5 and resume["rng_restored"]
+
+
+def test_two_ranks_match_one_rank_with_the_same_global_batch(run, tmp_path):
+    _ok(run(tmp_path / "one", n=1, batch_size=8, max_steps=10, ckpt_every=0))
+    _ok(run(tmp_path / "two", n=2, batch_size=4, max_steps=10, ckpt_every=0))
+    a, b = losses(tmp_path / "one"), losses(tmp_path / "two")
+    for step in a:  # equal up to float rounding: the sums are taken in a different order
+        assert abs(a[step] - b[step]) < 2e-5 * abs(a[step]), (step, a[step], b[step])
+
+
+def test_dropout_breaks_the_match_with_one_large_batch(run, tmp_path):
+    _ok(run(tmp_path / "one", n=1, batch_size=8, max_steps=5, ckpt_every=0, dropout=0.2))
+    _ok(run(tmp_path / "two", n=2, batch_size=4, max_steps=5, ckpt_every=0, dropout=0.2))
+    a, b = losses(tmp_path / "one"), losses(tmp_path / "two")
+    assert abs(a[1] - b[1]) > 1e-4 * abs(a[1])  # each rank draws its own dropout mask
+
+
+@pytest.mark.parametrize("point,expect", [("ckpt_begin", 20), ("ckpt_after_model", 20),
+                                          ("ckpt_before_manifest", 20), ("ckpt_before_rename", 20),
+                                          ("ckpt_after_rename", 40)])
+def test_a_kill_inside_a_checkpoint_write_leaves_a_valid_checkpoint(run, tmp_path, point, expect):
+    out = tmp_path / "run"
+    first = run(out, n=2, env={"TIL_FAULT": "step_25@0"}, max_steps=60, ckpt_every=20)
+    assert first.returncode != 0  # leaves a checkpoint at step 20
+    second = run(out, n=2, env={"TIL_FAULT": point}, max_steps=60, ckpt_every=20)
+    assert second.returncode != 0  # dies inside the step-40 checkpoint
+    found, rejected = ckpt.find_latest(out / "ckpt")
+    assert found is not None and int(found.name[5:]) == expect and rejected == []
+    _ok(run(out, n=2, max_steps=60, ckpt_every=20))
+    assert sorted(losses(out)) == list(range(1, 61))
+    assert not list((out / "ckpt").glob("*.tmp"))
+
+
+def test_a_stop_signal_to_one_rank_stops_all_ranks_at_the_same_step(run, tmp_path):
+    out = tmp_path / "run"
+    proc = run(out, n=2, env={"TIL_SIGNAL": "SIGUSR1:step_30@1"}, max_steps=60, ckpt_every=0)
+    assert proc.returncode == EXIT_REQUEUE, proc.stdout[-2000:] + proc.stderr[-2000:]
+    assert proc.stdout.count("received SIGUSR1") == 1  # only rank 1 got the signal
+    found, _ = ckpt.find_latest(out / "ckpt")
+    assert found.name == "step_00000031" and max(losses(out)) == 31
+    assert {p.name for p in found.glob("rng_rank*.pt")} == {"rng_rank0.pt", "rng_rank1.pt"}
+    _ok(run(out, n=2, max_steps=60, ckpt_every=0))
+    _ok(run(tmp_path / "straight", n=2, max_steps=60, ckpt_every=0))
+    assert losses(out) == losses(tmp_path / "straight")
+
+
+def test_without_kill_on_bad_exit_the_surviving_rank_hangs(run, tmp_path):
+    """Why one dead process ends the job: the survivor waits in a collective for a peer
+    that will never answer. Only the launcher's timeout ends this run (exit code 124)."""
+    proc = run(tmp_path / "run", n=2, env={"TIL_FAULT": "step_10@1"}, max_steps=100000, ckpt_every=0,
+               timeout=12, launcher_args=("--no-kill-on-bad-exit",))
+    assert proc.returncode in (124, 1, 134), proc.stdout[-2000:]
+    (tmp_path / "outcome.txt").write_text(f"{proc.returncode}\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}")

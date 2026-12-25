@@ -43,6 +43,8 @@ def main() -> int:
     for rank in range(args.n):
         env = {**os.environ, "RANK": str(rank), "LOCAL_RANK": str(rank), "WORLD_SIZE": str(args.n),
                "MASTER_ADDR": "127.0.0.1", "MASTER_PORT": port, "PYTHONUNBUFFERED": "1"}
+        # N ranks that each start one thread per core fight over the same cores
+        env.setdefault("OMP_NUM_THREADS", str(max(1, (os.cpu_count() or 2) // args.n)))
         procs.append(subprocess.Popen(cmd, env=env))
 
     def forward(signum, frame):  # pass stop signals on to the ranks, like srun
