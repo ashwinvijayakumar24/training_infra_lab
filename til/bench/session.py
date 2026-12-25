@@ -14,6 +14,14 @@ The plan file is YAML:
       - {name: weak_n1, ranks: 1, args: [batch_size=16]}
       - {name: weak_n4, ranks: 4, args: [batch_size=16]}
       - {name: probe, ranks: 2, module: til.bench.smoke, args: []}
+      - name: resume_drill           # dies once at step 150, then the retry resumes
+        ranks: 1
+        retries: 1
+        env: {TIL_FAULT: step_150, TIL_FAULT_ONCE: "{out}.fired"}
+
+``env`` adds environment variables for the step (``{out}`` is replaced by the step's
+directory). ``retries`` reruns a step that failed, which is how a kill-and-resume drill
+is written: the fault fires once, and the retry resumes from the last checkpoint.
 
 Behaviour:
 
@@ -81,20 +89,25 @@ def main() -> int:
             break
         args = [*plan.get("common", []), *step.get("args", []), f"out={step_out}"]
         cmd = step_command(ranks, step.get("module", "til.train"), args)
-        print(f"[session] {name}: {' '.join(cmd)}", flush=True)
-        t0 = time.time()
-        current["proc"] = subprocess.Popen(cmd)
-        while True:  # wait() is interrupted by signals; the handler forwards them
-            try:
-                rc = current["proc"].wait()
+        env = {**os.environ, **{k: str(v).replace("{out}", str(step_out)) for k, v in step.get("env", {}).items()}}
+        for attempt in range(1 + int(step.get("retries", 0))):
+            print(f"[session] {name} (attempt {attempt + 1}): {' '.join(cmd)}", flush=True)
+            t0 = time.time()
+            current["proc"] = subprocess.Popen(cmd, env=env)
+            while True:  # wait() is interrupted by signals; the handler forwards them
+                try:
+                    rc = current["proc"].wait()
+                    break
+                except InterruptedError:
+                    continue
+            rec = {"name": name, "ranks": ranks, "attempt": attempt + 1, "exit_code": rc,
+                   "seconds": round(time.time() - t0, 1), "time_unix": time.time(),
+                   "job_id": os.environ.get("SLURM_JOB_ID"), "signal": stop["signal"]}
+            with open(out / "session.jsonl", "a") as f:
+                f.write(json.dumps(rec) + "\n")
+            print(f"[session] {name}: exit {rc} after {rec['seconds']} s", flush=True)
+            if rc in (0, EXIT_REQUEUE) or stop["signal"]:
                 break
-            except InterruptedError:
-                continue
-        rec = {"name": name, "ranks": ranks, "exit_code": rc, "seconds": round(time.time() - t0, 1),
-               "time_unix": time.time(), "job_id": os.environ.get("SLURM_JOB_ID"), "signal": stop["signal"]}
-        with open(out / "session.jsonl", "a") as f:
-            f.write(json.dumps(rec) + "\n")
-        print(f"[session] {name}: exit {rc} after {rec['seconds']} s", flush=True)
         if rc == EXIT_REQUEUE or stop["signal"]:
             return EXIT_REQUEUE
         if rc != 0:

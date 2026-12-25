@@ -110,7 +110,9 @@ def test_a_session_runs_steps_of_different_rank_counts_and_resumes_after_a_stop(
             "common": ["--config", str(REPO / "configs/toy.yaml"), f"data_dir={toy_data}", "log_every=1",
                        "eval_every=0", "ckpt_every=0", "max_steps=30"],
             "steps": [{"name": "n1", "ranks": 1, "args": ["batch_size=8"]},
-                      {"name": "n2", "ranks": 2, "args": ["batch_size=4"]}]}
+                      {"name": "n2", "ranks": 2, "args": ["batch_size=4"]},
+                      {"name": "drill", "ranks": 1, "retries": 1, "args": ["batch_size=8", "ckpt_every=10"],
+                       "env": {"TIL_FAULT": "step_15", "TIL_FAULT_ONCE": "{out}.fired"}}]}
     (tmp_path / "plan.yaml").write_text(yaml.safe_dump(plan))
     # the stop signal is delivered inside step n2, to one rank
     first = _session(tmp_path / "plan.yaml", env={"TIL_SIGNAL": "SIGUSR1:step_10@1"})
@@ -122,3 +124,6 @@ def test_a_session_runs_steps_of_different_rank_counts_and_resumes_after_a_stop(
     a, b = losses(tmp_path / "s/n1"), losses(tmp_path / "s/n2")
     assert sorted(b) == list(range(1, 31))
     assert all(abs(a[k] - b[k]) < 2e-5 * abs(a[k]) for k in a)
+    assert losses(tmp_path / "s/drill") == a  # killed at step 15, retried, resumed: same as n1
+    attempts = [json.loads(x) for x in (tmp_path / "s/session.jsonl").read_text().splitlines()]
+    assert [(r["name"], r["exit_code"]) for r in attempts if r["name"] == "drill"] == [("drill", 137), ("drill", 0)]

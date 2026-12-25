@@ -1,0 +1,31 @@
+# M1: single-GPU trainer. One GPU, about 75 minutes. Submit with:
+#   TIL_LAUNCH=direct TIL_OUT=results/m1/h200 bash scripts/slurm/submit.sh h200 1 02:00:00 \
+#       til.bench.session configs/sessions/m1.yaml
+# Sizing uses the M0 measurement: the 30M model does about 448k tokens/s on one H200
+# (docs/FINDINGS.md F0.19), so 32,768 tokens/step takes about 73 ms.
+out: results/m1/h200
+common: [model=30m, parallel=none, batch_size=64]
+steps:
+  # ---- timing: the same 400 steps measured three ways (P1.1). No eval, no checkpoint.
+  - {name: timing_none,  ranks: 1, args: [timing=none,  max_steps=400, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: timing_sync,  ranks: 1, args: [timing=sync,  max_steps=400, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: timing_event, ranks: 1, args: [timing=event, max_steps=400, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  # ---- gradient accumulation against one large batch, 32-bit floats (P1.4)
+  - {name: accum_1x64, ranks: 1, args: [precision=fp32, batch_size=64, accum=1, max_steps=50, log_every=1, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: accum_4x16, ranks: 1, args: [precision=fp32, batch_size=16, accum=4, max_steps=50, log_every=1, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  # ---- exact resume on a GPU (P1.6): 200 straight, and 100 + SIGKILL at 150 + resume
+  - {name: resume_straight, ranks: 1, args: [max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]}
+  - name: resume_killed
+    ranks: 1
+    retries: 1
+    env: {TIL_FAULT: step_150, TIL_FAULT_ONCE: "{out}.fired"}
+    args: [max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  # ---- data loading as a bottleneck (P1.3): tokenise raw text in the loader
+  - {name: loader_w0, ranks: 1, args: [loader=tokenize, loader_workers=0, max_steps=150, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: loader_w1, ranks: 1, args: [loader=tokenize, loader_workers=1, max_steps=300, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: loader_w2, ranks: 1, args: [loader=tokenize, loader_workers=2, max_steps=300, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: loader_w4, ranks: 1, args: [loader=tokenize, loader_workers=4, max_steps=300, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: loader_w7, ranks: 1, args: [loader=tokenize, loader_workers=7, max_steps=300, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: loader_w7_nopin, ranks: 1, args: [loader=tokenize, loader_workers=7, loader_pin=false, max_steps=300, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  # ---- the real training run: 20,000 steps = 655M tokens = 1.2 passes over TinyStories
+  - {name: train_30m, ranks: 1, args: [max_steps=20000, warmup_steps=500, log_every=50, eval_every=1000, eval_batches=20, ckpt_every=2000]}
