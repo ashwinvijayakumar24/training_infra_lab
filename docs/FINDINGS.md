@@ -87,3 +87,40 @@ on the cluster (with `receive.denyCurrentBranch updateInstead`) stalled in
 `git-receive-pack` for two minutes with no output and was killed. Cause not investigated.
 The code is copied with `rsync` instead, including `.git`, so the cluster checkout still
 reports the commit it runs.
+
+## 2026-12-25: cluster setup and first submissions
+
+**F0.11 Environment.** `~/ps-simpliearn-0/envs/til`, Python 3.12.5 (from the cluster's
+`python/3.12.5` module), PyTorch 2.15.0 built for CUDA 13.2 (the default wheel). Whether
+that build works with the GPU driver is not known until a GPU job runs.
+
+**F0.12 Dataset (CPU job 17657765, 4 min 42 s including the 2.1 GB download).**
+TinyStories V2 tokenises to **541,469,395** training tokens and 5,469,024 validation
+tokens: 6 training shards and 1 validation shard, 1.1 GB on disk. Prediction P0.2 said
+450 to 600 million: it holds. The plan's figure of "about 470 million" was for the
+smaller V1 file.
+
+**F0.13 Mishap: the first queue race submitted nothing.** `queue_race.sh` called
+`submit.sh` directly, and the file had lost its executable bit on the way to the cluster
+("Permission denied" three times). Fixed by committing the executable mode and calling it
+through `bash`. Lesson: check each submission's output for a job ID before assuming it
+is queued.
+
+**F0.14 Jobs submitted at about 16:25 to 16:35 EST, all on the free queue.**
+
+| Job | Request | Purpose |
+|---|---|---|
+| 17657773 | 4 x H200, 20 min | queue race |
+| 17657774 | 4 x L40S, 20 min | queue race |
+| 17657775 | 4 x H100, 20 min | queue race |
+| 17658006, 17658023, 17658030 | 2 x H200, 2 x L40S, 2 x A100, 15 min | wait time against GPU count |
+| 17658060, 17658103 | 1 x H200, 1 x L40S, 15 min | wait time against GPU count |
+
+Before submitting, `sbatch --test-only` estimated that a 4 x H200 job would start on
+2027-01-08, two weeks away. Slurm's estimates assume every running job uses its full
+time limit, so they are usually too late; the race measures the real wait.
+
+**F0.15 Mishap: the login node stalls.** Several times an SSH session authenticated and
+then produced nothing for one to three minutes; other sessions on the same node were
+stuck at the same time. Commands now carry keep-alive options and a timeout, and are
+retried.
