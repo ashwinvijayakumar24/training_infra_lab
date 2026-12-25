@@ -29,7 +29,9 @@
 # Environment (set by submit.sh from scripts/slurm/site.env):
 #   TIL_REPO  the checkout to run from        TIL_PY    the Python interpreter
 #   TIL_SBATCH_ARGS  the exact resource flags, reused by continuations
-#   TIL_RESUBMIT=1|0 (default 1 when the arguments contain out=...)
+#   TIL_RESUBMIT=1|0 (default 1 when the run directory is known: out=... or TIL_OUT)
+#   TIL_LAUNCH=direct  run the module in the batch shell instead of under srun; for
+#                      til.bench.session, which starts one srun step per benchmark point
 #SBATCH --job-name=til
 #SBATCH --nodes=1
 #SBATCH --output=logs/%x-%j.out
@@ -56,7 +58,7 @@ nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv || tr
 
 EXIT_REQUEUE=75
 MAX_RESTARTS=${TIL_MAX_RESTARTS:-20}
-OUT=""
+OUT=${TIL_OUT:-}
 for a in ${ARGS[@]+"${ARGS[@]}"}; do
   case "$a" in out=*) OUT=${a#out=} ;; esac
 done
@@ -126,9 +128,14 @@ trap 'on_signal TERM' TERM
 
 # In the background, so the traps can run while the ranks work (bash defers a trap until
 # a foreground child exits).
-srun --ntasks="$NRANKS" --gpus-per-task=1 --cpus-per-task="${SLURM_CPUS_PER_TASK:-4}" \
-     --kill-on-bad-exit="${TIL_KILL_ON_BAD_EXIT:-1}" --label \
-     "$TIL_PY" -m "$MODULE" ${ARGS[@]+"${ARGS[@]}"} &
+if [ "${TIL_LAUNCH:-srun}" = direct ]; then
+  # The module starts its own srun steps (til.bench.session) and forwards signals to them.
+  "$TIL_PY" -m "$MODULE" ${ARGS[@]+"${ARGS[@]}"} &
+else
+  srun --ntasks="$NRANKS" --gpus-per-task=1 --cpus-per-task="${SLURM_CPUS_PER_TASK:-4}" \
+       --kill-on-bad-exit="${TIL_KILL_ON_BAD_EXIT:-1}" --label \
+       "$TIL_PY" -m "$MODULE" ${ARGS[@]+"${ARGS[@]}"} &
+fi
 PID=$!
 while true; do
   set +e

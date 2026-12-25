@@ -90,3 +90,35 @@ def test_without_kill_on_bad_exit_the_surviving_rank_hangs(run, tmp_path):
                timeout=12, launcher_args=("--no-kill-on-bad-exit",))
     assert proc.returncode in (124, 1, 134), proc.stdout[-2000:]
     (tmp_path / "outcome.txt").write_text(f"{proc.returncode}\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}")
+
+
+def _session(plan_path, env=None, timeout=200):
+    import os
+    import subprocess
+    import sys
+
+    from conftest import REPO
+    return subprocess.run([sys.executable, "-m", "til.bench.session", str(plan_path)], cwd=REPO, text=True,
+                          env={**os.environ, "OMP_NUM_THREADS": "1", **(env or {})}, capture_output=True,
+                          timeout=timeout, check=False)
+
+
+def test_a_session_runs_steps_of_different_rank_counts_and_resumes_after_a_stop(toy_data, tmp_path):
+    import yaml
+    from conftest import REPO
+    plan = {"out": str(tmp_path / "s"),
+            "common": ["--config", str(REPO / "configs/toy.yaml"), f"data_dir={toy_data}", "log_every=1",
+                       "eval_every=0", "ckpt_every=0", "max_steps=30"],
+            "steps": [{"name": "n1", "ranks": 1, "args": ["batch_size=8"]},
+                      {"name": "n2", "ranks": 2, "args": ["batch_size=4"]}]}
+    (tmp_path / "plan.yaml").write_text(yaml.safe_dump(plan))
+    # the stop signal is delivered inside step n2, to one rank
+    first = _session(tmp_path / "plan.yaml", env={"TIL_SIGNAL": "SIGUSR1:step_10@1"})
+    assert first.returncode == EXIT_REQUEUE, first.stdout[-2000:] + first.stderr[-2000:]
+    assert (tmp_path / "s/n1/DONE").exists() and not (tmp_path / "s/n2/DONE").exists()
+    second = _session(tmp_path / "plan.yaml")
+    assert second.returncode == 0, second.stdout[-2000:] + second.stderr[-2000:]
+    assert "n1: already done" in second.stdout and (tmp_path / "s/DONE").exists()
+    a, b = losses(tmp_path / "s/n1"), losses(tmp_path / "s/n2")
+    assert sorted(b) == list(range(1, 31))
+    assert all(abs(a[k] - b[k]) < 2e-5 * abs(a[k]) for k in a)

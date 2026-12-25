@@ -1,0 +1,109 @@
+"""Run a list of training or benchmark steps back to back inside ONE GPU allocation.
+
+    python -m til.bench.session configs/sessions/m2_scaling.yaml
+
+Why: a scaling curve needs the 1-, 2- and 4-GPU points on the same node and GPU type,
+and each separate job would wait in the queue on its own (docs/DECISIONS.md D4). One
+4-GPU allocation runs every point as its own ``srun`` step with the rank count it needs.
+
+The plan file is YAML:
+
+    out: results/m2/scaling_h200          # each step writes to <out>/<name>
+    common: [model=gpt2, max_steps=300]   # overrides added to every step
+    steps:
+      - {name: weak_n1, ranks: 1, args: [batch_size=16]}
+      - {name: weak_n4, ranks: 4, args: [batch_size=16]}
+      - {name: probe, ranks: 2, module: til.bench.smoke, args: []}
+
+Behaviour:
+
+- A step whose directory already has ``DONE`` is skipped, so a session that was preempted
+  and resubmitted continues with the first unfinished step.
+- A stop signal (SIGTERM, SIGUSR1) is forwarded to the running step. The step's ranks
+  checkpoint and exit with 75; the session then exits with 75 so the job script resubmits.
+- A step that fails with a real error is recorded and the session moves on, so one bad
+  configuration does not waste the allocation. The session's exit code is then 1.
+- ``<out>/session.jsonl`` gets one line per step attempt: name, ranks, exit code, seconds.
+
+Under Slurm each step is ``srun --ntasks=R --gpus-per-task=1 --kill-on-bad-exit=1``.
+Outside Slurm (tests, a laptop) it is ``scripts/launch_local.py -n R``.
+"""
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import yaml
+
+EXIT_REQUEUE = 75
+
+
+def step_command(ranks: int, module: str, args: list[str]) -> list[str]:
+    py = [sys.executable, "-m", module, *args]
+    if os.environ.get("SLURM_JOB_ID"):
+        return ["srun", f"--ntasks={ranks}", "--gpus-per-task=1", "--exact",
+                f"--cpus-per-task={os.environ.get('SLURM_CPUS_PER_TASK', '4')}",
+                f"--kill-on-bad-exit={os.environ.get('TIL_KILL_ON_BAD_EXIT', '1')}", "--label", *py]
+    return [sys.executable, "scripts/launch_local.py", "-n", str(ranks), "--", *py[1:]]
+
+
+def main() -> int:
+    plan = yaml.safe_load(Path(sys.argv[1]).read_text())
+    out = Path(plan["out"])
+    out.mkdir(parents=True, exist_ok=True)
+    stop: dict = {"signal": None}
+    current: dict = {"proc": None}
+
+    def on_signal(signum, frame):
+        stop["signal"] = stop["signal"] or signal.Signals(signum).name
+        print(f"[session] {signal.Signals(signum).name}: forwarding to the running step", flush=True)
+        proc = current["proc"]
+        if proc is not None and proc.poll() is None:
+            proc.send_signal(signum)
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGUSR1, on_signal)
+
+    failed = 0
+    for step in plan["steps"]:
+        name, ranks = step["name"], int(step.get("ranks", 1))
+        step_out = out / name
+        if (step_out / "DONE").exists():
+            print(f"[session] {name}: already done, skipping", flush=True)
+            continue
+        if stop["signal"]:
+            break
+        args = [*plan.get("common", []), *step.get("args", []), f"out={step_out}"]
+        cmd = step_command(ranks, step.get("module", "til.train"), args)
+        print(f"[session] {name}: {' '.join(cmd)}", flush=True)
+        t0 = time.time()
+        current["proc"] = subprocess.Popen(cmd)
+        while True:  # wait() is interrupted by signals; the handler forwards them
+            try:
+                rc = current["proc"].wait()
+                break
+            except InterruptedError:
+                continue
+        rec = {"name": name, "ranks": ranks, "exit_code": rc, "seconds": round(time.time() - t0, 1),
+               "time_unix": time.time(), "job_id": os.environ.get("SLURM_JOB_ID"), "signal": stop["signal"]}
+        with open(out / "session.jsonl", "a") as f:
+            f.write(json.dumps(rec) + "\n")
+        print(f"[session] {name}: exit {rc} after {rec['seconds']} s", flush=True)
+        if rc == EXIT_REQUEUE or stop["signal"]:
+            return EXIT_REQUEUE
+        if rc != 0:
+            failed += 1
+    if stop["signal"]:
+        return EXIT_REQUEUE
+    if not failed:
+        (out / "DONE").write_text(f"{time.time()}\n")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
