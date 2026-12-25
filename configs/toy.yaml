@@ -1,0 +1,14 @@
+# CPU smoke run on synthetic data (scripts/prepare_data.py --out data/toy --synthetic 200000 --vocab 512)
+model: tiny
+data_dir: data/toy
+batch_size: 8
+max_steps: 40
+warmup_steps: 5
+lr: 0.003
+min_lr: 0.0003
+precision: fp32
+log_every: 5
+eval_every: 20
+eval_batches: 4
+ckpt_every: 20
+out: results/dev/toy
