@@ -893,3 +893,69 @@ Slurm does 10 minutes before a time limit. Files: `results/m4/preempt/`.
 | P4.5 kill and resume is bit-identical | Holds with the repeatable model, DDP and FSDP2 (F4.5) |
 
 GPU time used by M4: 19 minutes of two H200s for the drills, 8 minutes of two for F4.8.
+
+## 2026-12-26: M5 part 1, resume on fewer GPUs and `torch.compile` (job 17675461)
+
+4 x H200 on node `atl1-1-02-012-23-0`. Submitted 02:48, started 18:38: a wait of 15 h
+50 min for a 45-minute request, the longest of the project. Ran 7 min 27 s; all 11 runs
+ended as expected. Plan: `configs/sessions/m5.yaml`. Files: `results/m5/h200/`.
+
+**F5.1 A checkpoint saved on 4 GPUs resumes on 2, and the first step after it agrees
+with the 4-GPU run to 3e-8 (P5.1 holds).** 30M model, FSDP2, repeatable settings, 64
+sequences per step in both layouts (16 x 4 and 32 x 2), so every step sees the same
+sequences. The 4-GPU run was killed at step 150 and resumed on 2 GPUs from the step-100
+checkpoint (`resumes.jsonl`: `saved_world` 4, `world` 2, nothing rejected, 50 steps
+lost, 44.6 s of downtime).
+
+| Steps after the resume | Largest relative loss difference from the straight 4-GPU run |
+|---|---|
+| 101 (the first) | 2.7e-8 |
+| 101 to 110 | 1.9e-5 |
+| 101 to 150 | 6.3e-4 |
+| 151 to 200 | 5.1e-3 |
+
+- Step 101 shows the load was exact: weights and optimizer state arrived whole from
+  four shard files into two shards. The 2.7e-8 is the rounding difference between
+  averaging four partial means and two.
+- The difference then grows about tenfold every 20 steps. That is training amplifying
+  rounding noise, the same growth as in F1.9, not an error in the resume.
+- A reference: two runs that never stop, one on 4 GPUs and one on 2, differ by 7e-7 at
+  step 1 and 3.7e-3 over 200 steps. The resumed run is no further from the 4-GPU run
+  than that.
+- `rng_restored` is false. The saved random-generator states are per rank and are not
+  reused when the rank count changes. It has no effect here because batches are chosen
+  from (seed, step) and dropout is 0. With dropout on, the masks after the resume would
+  differ from a straight run.
+- DDP: the same drill loaded and continued (step 100 to 101 without a jump in the
+  loss). I did not run a straight 4-GPU DDP reference, so there is no number for it.
+  DDP and FSDP2 runs with the same seed are themselves 1.3e-3 apart by step 99.
+
+**F5.2 `torch.compile` gave 88% more tokens per second, not 10 to 30% (P5.2 fails, in
+the good direction).** GPT-2 (124M), one H200, 16 x 1,024 tokens, bfloat16, two runs
+each, alternating.
+
+| | Tokens per second | Step | Forward | Backward | Peak memory |
+|---|---|---|---|---|---|
+| Not compiled | 206,908 and 207,184 | 79.1 ms | 28.6 ms | 47.4 ms | 17.15 GB |
+| Compiled | 388,791 and 390,267 | 42.0 ms | 12.8 ms | 26.2 ms | 10.62 GB |
+
+- The two runs of each kind agree to 0.4%, so the 1.88x is not noise.
+- Peak memory fell by 38% as well. Both effects point the same way: the compiler merges
+  chains of small operations into single kernels, so fewer intermediate tensors are
+  written and kept for the backward pass. I did not profile which operations, so that
+  is an explanation, not a measurement.
+- Cost: the first compiled run spent about 33 s compiling (45.8 s of training time
+  against 12.6 s of steps). The second spent about 4 s, because the generated code was
+  cached on disk. At 37 ms saved per step, 33 s is repaid after about 900 steps.
+- Final losses after 300 steps: 3.196 and 3.194 without, 3.194 and 3.190 with. The
+  spread within each pair is as large as the difference between pairs.
+- Why my prediction was low: I took the usual figure quoted for models already running
+  near the hardware's limit. This model's step at 16 sequences has a large share of
+  small operations (LayerNorm, GELU, residual adds), which is where merging pays.
+
+**F5.3 Compiled, with DDP on 4 GPUs: it works, and one hot GPU again set the pace.**
+918,779 tokens per second, 59% of four times the compiled single-GPU rate. Forward pass
+per rank: 11.6, 19.6, 11.6 and 11.4 ms. GPU 1 was at 73 to 82 C before the runs of this
+job while idle (the others 28 to 55 C), and is the slow rank. So this is not a scaling
+number for compiled DDP; the instrumented M2 rerun (job 17675711, same node) is the
+place to separate heat from communication.
