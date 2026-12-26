@@ -4,8 +4,9 @@ A GPT trained from scratch, built to learn distributed training infrastructure b
 measuring it: a single-GPU trainer, data-parallel training on 1, 2 and 4 GPUs (PyTorch
 DDP), sharded training (FSDP2), and failure drills.
 
-**Status: M0 (setup) in progress. No GPU results yet.** This README will be rewritten
-around results once they exist. Every number it reports will link to a file in `results/`.
+**Status: M0 (setup) and M1 (single-GPU trainer) are done; M2 (DDP scaling) is next.**
+Results so far are in [docs/FINDINGS.md](docs/FINDINGS.md). This README will be rewritten
+around results at the end. Every number it reports will link to a file in `results/`.
 
 ## Questions the project answers
 

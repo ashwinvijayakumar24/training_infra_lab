@@ -1,0 +1,24 @@
+# M1 follow-up: is a GPU run repeatable at all? One GPU, about 5 minutes. Submit with:
+#   TIL_LAUNCH=direct TIL_OUT=results/m1/h200_repeat bash scripts/slurm/submit.sh h200 1 00:30:00 \
+#       til.bench.session configs/sessions/m1b.yaml
+# Why: in job 17660206 the killed-and-resumed run differed from the straight run from
+# step 9, before any checkpoint existed (docs/FINDINGS.md F1.6). That points at the GPU
+# arithmetic, not at the checkpoint. These steps separate the two.
+out: results/m1/h200_repeat
+common: [model=30m, parallel=none, batch_size=64, max_steps=200, log_every=1, eval_every=0, ckpt_every_s=0]
+steps:
+  # ---- two identical straight runs, default settings: do they agree with each other?
+  - {name: repeat_a, ranks: 1, args: [ckpt_every=0]}
+  - {name: repeat_b, ranks: 1, args: [ckpt_every=0]}
+  # ---- the same pair with deterministic algorithms requested
+  - {name: det_a, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [deterministic=true, ckpt_every=0]}
+  - {name: det_b, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [deterministic=true, ckpt_every=0]}
+  # ---- exact resume with deterministic algorithms: checkpoint at 100, SIGKILL at 150
+  - {name: det_straight, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [deterministic=true, ckpt_every=100]}
+  - name: det_killed
+    ranks: 1
+    retries: 1
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8", TIL_FAULT: step_150, TIL_FAULT_ONCE: "{out}.fired"}
+    args: [deterministic=true, ckpt_every=100]
+  # ---- timing without synchronisation again, now that the data files are in the page cache
+  - {name: timing_none_warm, ranks: 1, args: [timing=none, max_steps=400, log_every=10, ckpt_every=0]}

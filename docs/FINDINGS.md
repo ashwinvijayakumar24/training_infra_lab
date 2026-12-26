@@ -225,3 +225,123 @@ synthetic data; M2 is the real test. The 1-GPU and 2-GPU columns use the last 10
 
 **M0 is closed** with tag `m0-setup`. Done criteria met: repository and environment
 exist, the dataset is prepared, DDP runs on 1, 2 and 4 GPUs, the 4-GPU wait is measured.
+
+## 2026-12-25 (evening): M1, the single-GPU trainer (job 17660206)
+
+One job on 1 x H200 ran the whole M1 plan (`configs/sessions/m1.yaml`) in 29 min 46 s
+after waiting 8 min 43 s. All 14 steps exited 0 (the kill drill exited 137 on its first
+attempt, as intended). Files: `results/m1/h200/`; `report.json` there is the summary
+written by `python -m til.bench.m1_report results/m1/h200`. Every run uses the 30M model,
+64 x 512 = 32,768 tokens per step, bfloat16 unless stated. Numbers are medians over
+steps after the first 100.
+
+**F1.1 Timing a step three ways (P1.1 holds).** The same 400 steps, timed with a plain
+wall clock (`none`), with a wait for the GPU at each section edge (`sync`), and with
+markers placed in the GPU's own queue (`event`).
+
+| Section | `none` | `sync` | `event`, GPU side |
+|---|---|---|---|
+| Forward | 2.4 ms | 26.4 ms | 26.4 ms |
+| Backward | 4.0 ms | 39.3 ms | 39.0 ms |
+| Optimizer | 1.2 ms | 1.2 ms | 0.35 ms |
+| Loss read and agreement | 58.3 ms | 0.04 ms | 0.04 ms |
+| Whole step | see F1.2 | 67.9 ms | 66.9 ms |
+
+- With the plain wall clock, forward and backward appear to take 6.4 ms between them and
+  the line that reads the loss value appears to take 58.3 ms. The work is the same; the
+  wall clock measured how long it took to queue it, and the wait landed on the first line
+  that needed a result back from the GPU. A profile read this way would say "the loss
+  read is 85% of the step", which is false.
+- `sync` and `event` agree to within 0.3 ms per section, so either is trustworthy.
+- Synchronising costs about 1 ms per step (67.9 against 66.9 ms, 1.5%), because the CPU
+  can no longer queue the next piece of work while the GPU is busy.
+- The optimizer shows the difference between the two correct methods: 1.2 ms of wall
+  time but 0.35 ms of GPU time. The other 0.8 ms is Python and CPU overhead in the
+  optimizer step, which only the event method separates out.
+- The backward pass takes 1.5 times the forward pass.
+
+**F1.2 Surprise: data loading was slow for the first minutes of the session.** The
+`none` run was the first step of the session, and its data section started at 93 ms per
+step and fell steadily to 8.5 ms by step 370; its whole step fell from 132 ms to 75 ms.
+The `sync` run straight after it measured 0.6 ms for data. The likely cause is that the
+token shards had never been read on that node: they are memory-mapped (the file is
+mapped into the process and read from disk only when touched), each batch touches 64
+random places in a 1.1 GB file on network storage, and each first touch is a real read.
+Once the operating system has the file in memory, a batch is a memory copy. This is not
+confirmed; a follow-up run of the same `none` step on a warm node is in job 17664831.
+It means the `none` column's whole-step time is not comparable with the other two, and
+that P1.2 below is a statement about a warm cache only.
+
+**F1.3 Data loading from prepared shards (P1.2 holds, when warm).** 0.60 ms of a 67.9 ms
+step (0.9%) in the `sync` run and 0.50 ms of 67.5 ms (0.7%) over the 20,000-step run.
+The prediction was under 2%.
+
+**F1.4 Tokenising inside the loader (P1.3 half holds).** The loader reads raw text and
+tokenises every sample when it is asked for it.
+
+| Worker processes | Tokens per second | Data time per step | Share of step |
+|---|---|---|---|
+| 0 | 297,773 | 42.6 ms | 38.7% |
+| 1 | 480,536 | 0.31 ms | 0.5% |
+| 2 | 479,987 | 0.32 ms | 0.5% |
+| 4 | 485,150 | 0.26 ms | 0.4% |
+| 7 | 485,703 | 0.26 ms | 0.4% |
+| 7, no pinned memory | 483,611 | 0.73 ms | 1.1% |
+
+- With 0 workers the training process tokenises between steps, and data is 38.7% of the
+  step. The prediction said over 30%.
+- The prediction also said throughput would rise linearly with workers and then go
+  flat. It is flat from one worker. The reason is in the 0-worker row: one process
+  produces a 32,768-token batch in 42.6 ms, which is 769,000 tokens per second, already
+  more than the 485,000 the GPU consumes. So min(GPU rate, workers x per-worker rate) is
+  the GPU rate for every worker count from 1 up. The model in the prediction was right
+  and the guess about the per-worker rate was wrong. A linear region would need a model
+  that consumes more than 769,000 tokens per second, or a slower tokeniser.
+- The 0-worker number checks the model another way: tokenising and training in series
+  should give 1 / (1/769k + 1/485k) = 297,400 tokens per second. Measured: 297,773.
+- Pinned memory (host memory locked in place so the copy to the GPU can run without an
+  intermediate copy) saves 0.47 ms per step, 0.7%.
+
+**F1.5 Accumulation matches one large batch (P1.4 holds).** In 32-bit floats, 4
+micro-batches of 16 against one batch of 64 over 50 steps: the gradient norm differs by
+5.5e-7 relative on the first step and at most 1.7e-6 over 50 steps; the loss by at most
+1.8e-7. The prediction was within 1e-5. Caveat: this compares the gradient's norm and
+the loss at every step, not the gradient element by element.
+
+**F1.6 The killed-and-resumed run did NOT match the straight run (P1.6 fails as run).**
+200 straight steps against 150 steps, SIGKILL, resume from the step-100 checkpoint, and
+on to 200. The resume itself worked: `resumes.jsonl` records the step-100 checkpoint
+loaded, 50 steps lost, 11.4 s of downtime. But the two loss curves are not identical.
+The losses first differ at step 9, and by step 200 they are 3.6113 and 3.5908.
+
+Step 9 is long before the kill and before any checkpoint exists, so the checkpoint
+cannot be the cause: two runs of the same code from the same seed on the same GPU already
+disagree with each other. On a CPU the same drill is bit-identical (F0.7). The design of
+the drill was wrong for a GPU, because it cannot tell "the resume lost state" apart from
+"the GPU does not repeat itself". Follow-up job 17664831 (`configs/sessions/m1b.yaml`)
+separates them: two identical straight runs with default settings, the same pair with
+PyTorch's deterministic algorithms requested, and the kill drill with deterministic
+algorithms.
+
+**F1.7 The 30M model trains (P1.5 holds, by a wide margin).** 20,000 steps, 655 million
+tokens (1.2 passes over TinyStories), 22 min 33 s of training.
+
+| Step | Training time | Validation loss |
+|---|---|---|
+| 1,000 | 70 s | 1.984 |
+| 3,000 | 205 s | 1.591 |
+| 5,000 | 340 s | 1.487 |
+| 10,000 | 680 s | 1.369 |
+| 20,000 | 1,353 s | 1.265 |
+
+- Validation loss went below 1.6 at step 3,000, after 205 seconds. The prediction allowed
+  2 GPU-hours, so it was about 35 times too cautious and tested nothing.
+- Final training loss 1.231 against validation 1.265: a small gap, no sign of
+  overfitting at 1.2 passes.
+- Throughput 485,205 tokens per second, steady for the whole run; peak GPU memory
+  23.0 GB. At batch 32 in M0 the same model did 448,248 (F0.19), so doubling the batch
+  gave 8% more tokens per second.
+- 9 checkpoints, median 1.15 s each, one every 2,000 steps: 10 s of a 1,353 s run (0.8%).
+
+**F1.8 Mishap: the session was sized too generously.** The plan estimated 75 minutes and
+asked for 2 hours; it took 30 minutes. A shorter request might have started sooner.
