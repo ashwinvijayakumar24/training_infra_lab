@@ -1,0 +1,159 @@
+{
+ "root": "results/m3/probe",
+ "skip_steps": 10,
+ "runs": {
+  "ddp": {
+   "model": "30m",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 839687.4480756961,
+   "step_ms": 39.02544970042072,
+   "sections_ms": {
+    "data": 0.4048547001730185,
+    "forward": 14.396793299238198,
+    "backward": 22.203508499660533,
+    "optim": 1.3442028001009023,
+    "agree": 0.21013550140196458
+   },
+   "peak_gb": 11.824124928,
+   "peak_reserved_gb": 13.511950336,
+   "state_gb": 0.603159552,
+   "state_bytes_per_param": 20.01003860020128,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "ddp_nosync": {
+   "model": "30m",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 737687.5743365267,
+   "step_ms": 44.42095370031893,
+   "sections_ms": {
+    "data": 0.3999172004114371,
+    "forward": 17.024603000027128,
+    "backward": 24.93664620051277,
+    "optim": 1.3300304002768826,
+    "agree": 0.26044909973279573
+   },
+   "peak_gb": 11.824124928,
+   "peak_reserved_gb": 13.511950336,
+   "state_gb": 0.603159552,
+   "state_bytes_per_param": 20.01003860020128,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "fsdp": {
+   "model": "30m",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 680827.1864849485,
+   "step_ms": 48.130328000115696,
+   "sections_ms": {
+    "data": 0.40835339968907647,
+    "forward": 20.097030699980678,
+    "backward": 22.65457229950698,
+    "optim": 3.9991741025005467,
+    "agree": 0.2045350986008998
+   },
+   "peak_gb": 11.607816704,
+   "peak_reserved_gb": 13.459521536,
+   "state_gb": 0.241484288,
+   "state_bytes_per_param": 8.01132952002412,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu",
+   "checkpoint": {
+    "step": 30,
+    "seconds": 1.5722003019982367,
+    "bytes": 362733226,
+    "files": 7
+   }
+  },
+  "fsdp_gpt2": {
+   "model": "gpt2",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 8,
+   "tokens_per_s": 251750.9070196638,
+   "step_ms": 65.21371620037826,
+   "sections_ms": {
+    "data": 0.2820539004460443,
+    "forward": 27.127231801568996,
+    "backward": 30.61716940064798,
+    "optim": 6.440949797979555,
+    "agree": 0.22503140135086142
+   },
+   "peak_gb": 8.88231168,
+   "peak_reserved_gb": 10.223616,
+   "state_gb": 0.995732992,
+   "state_bytes_per_param": 8.001723949943734,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "fsdp_killed": {
+   "model": "30m",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 626645.2057849576,
+   "step_ms": 52.29923399965627,
+   "sections_ms": {
+    "data": 0.4290496013709344,
+    "forward": 21.155861199076753,
+    "backward": 25.548025299212892,
+    "optim": 4.160670699639013,
+    "agree": 0.20908409933326763
+   },
+   "peak_gb": 11.607816192,
+   "peak_reserved_gb": 13.459521536,
+   "state_gb": 0.241483776,
+   "state_bytes_per_param": 8.011312534236977,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu",
+   "checkpoint": {
+    "step": 30,
+    "seconds": 1.3929619420014205,
+    "bytes": 362733368,
+    "files": 7
+   }
+  },
+  "fsdp_mp": {
+   "model": "30m",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 552658.5249993037,
+   "step_ms": 59.291922400007024,
+   "sections_ms": {
+    "data": 0.44538570000440814,
+    "forward": 24.910085201554466,
+    "backward": 28.837425500387326,
+    "optim": 4.1927865997422495,
+    "agree": 0.21381319966167212
+   },
+   "peak_gb": 11.505483776,
+   "peak_reserved_gb": 13.34837248,
+   "state_gb": 0.241483776,
+   "state_bytes_per_param": 8.011312534236977,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "fsdp_no_reshard": {
+   "model": "30m",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 32,
+   "tokens_per_s": 600992.223505574,
+   "step_ms": 54.53918790008175,
+   "sections_ms": {
+    "data": 0.4094253003131598,
+    "forward": 22.94672400021227,
+    "backward": 26.479404100973625,
+    "optim": 3.979041299317032,
+    "agree": 0.20426159971975721
+   },
+   "peak_gb": 11.643305472,
+   "peak_reserved_gb": 13.50565888,
+   "state_gb": 0.241483776,
+   "state_bytes_per_param": 8.011312534236977,
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  }
+ },
+ "comparison": {}
+}
