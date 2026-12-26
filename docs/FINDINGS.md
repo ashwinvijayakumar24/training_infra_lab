@@ -608,3 +608,126 @@ power draw and clock speed before and after (for example GPU 0 idle: 59 C, 90 W,
 
 Still open in M4: the end-to-end version of drill 2, where the signal goes to the job's
 batch shell and the job resubmits itself (job 17675339).
+
+## 2026-12-26: M2, DDP on 1, 2 and 4 GPUs (job 17665936)
+
+4 x H200 on node `atl1-1-02-012-2-0`. Waited 5 h 37 min (submitted 20:41, started
+02:18), ran 33 min 14 s; all 61 steps exited 0. Plan: `configs/sessions/m2.yaml`. Files:
+`results/m2/h200/`, summary in `report.json` from `python -m til.bench.m2_report`.
+
+**F2.1 The DDP gradient equals the large-batch gradient (P2.1 holds in outline; my
+numbers were too optimistic).** One gradient, from the same weights, on the same 64
+sequences, compared element by element with the gradient from one GPU holding all 64.
+The figure is the relative error: the length of the difference divided by the length of
+the reference gradient.
+
+| Compared with one GPU, batch 64, 32-bit | 30M model | 124M model |
+|---|---|---|
+| The same run a second time | 5.7e-8 | 1.2e-7 |
+| One GPU, 4 micro-batches of 16 | 5.2e-6 | 1.0e-5 |
+| DDP, 2 GPUs x 32 | 4.1e-6 | 7.3e-6 |
+| DDP, 4 GPUs x 16 | 5.2e-6 | 1.0e-5 |
+
+| bfloat16 autocast | 30M model | 124M model |
+|---|---|---|
+| One GPU bf16, a second time, against itself | 2.5e-4 | 4.2e-4 |
+| DDP 4 GPUs bf16 against one GPU bf16 | 4.6e-3 | 1.9e-3 |
+| One GPU bf16 against one GPU 32-bit | 4.5e-3 | 5.1e-3 |
+
+- In 32-bit floats DDP on 4 GPUs differs from the single large batch by 5e-6 to 1e-5.
+  The prediction said about 1e-6, so it was 5 to 10 times too small, but the claim
+  stands: the two gradients agree to five digits.
+- The most useful row is the second one. Splitting the batch into 4 pieces on ONE GPU,
+  with no DDP at all, gives the same error as DDP on 4 GPUs (5.2e-6 and 5.2e-6; 1.0e-5
+  and 1.0e-5). So the difference has nothing to do with communication. It is what
+  happens when 64 numbers are summed as four groups of 16 and the four sums are then
+  averaged: floating-point addition gives a slightly different answer in a different
+  grouping.
+- Why they match at all: the loss is a mean over sequences, so its gradient is the
+  mean of the per-sequence gradients. A mean of 64 is the mean of four means of 16,
+  provided the four groups are the same size. DDP computes each group's mean gradient
+  on its own GPU and averages them. That proviso is exactly what the three breaks
+  below violate.
+- With bfloat16 the error is 2e-3 to 5e-3 (prediction: about 1e-3). bfloat16 keeps
+  about 3 significant digits, so every intermediate value is rounded far more coarsely.
+  Even an identical rerun differs from itself by 3e-4.
+- The first row is the noise floor from F1.9, now measured on a single gradient: two
+  identical default runs differ by 1e-7.
+
+**F2.2 Three ways to break the equivalence (P2.2 holds).** 124M model, 32-bit floats,
+4 GPUs, each against its own one-GPU reference.
+
+| Break | Relative error | Against 1e-5 when nothing is broken |
+|---|---|---|
+| Unequal batch sizes per rank (40, 8, 8, 8) | 5.3e-2 | about 5,000 times larger |
+| Different counted-token numbers per rank | 5.9e-2 | about 5,900 times larger |
+| Dropout 0.1 | 5.4e-2 | about 5,400 times larger |
+
+*Unequal batch sizes.* DDP averages the ranks' gradients with equal weight: each rank
+counts for one quarter. Rank 0's gradient is a mean over 40 sequences, so each of those
+has weight 1/160. Each other rank's is a mean over 8, so each of those has weight 1/32.
+In the single large batch every sequence has weight 1/64. The 24 sequences on the small
+ranks are therefore counted twice as heavily as they should be and the 40 on rank 0 at
+0.4 times. Real-world version: the last, short batch of an epoch split unevenly.
+
+*Different token counts.* Every rank had 16 sequences, but part of each sequence's
+targets was ignored by the loss, so the ranks averaged over 16,384, 12,288, 8,192 and
+4,096 tokens. Each rank's loss is a mean over its own counted tokens, and DDP averages
+those four means equally. The single large batch takes one mean over all 40,960
+counted tokens. A token on the rank with 4,096 gets four times the weight of a token
+on the rank with 16,384. Real-world version: padded batches where one rank happens to
+get shorter sequences. The fix is to sum on each rank and divide by the global count.
+
+*Dropout.* Dropout zeroes a random set of activations. Each rank draws from its own
+random stream (seeded by rank), so the four ranks apply different masks from the one
+mask the single GPU drew for the same sequences. The gradients differ because the
+functions being differentiated differ. The same one-GPU run with the same seed twice
+agreed to 1.3e-7, so dropout itself is repeatable; it is the split that changes the
+masks. Unlike the other two this is not a bug: the DDP gradient is still an unbiased
+estimate, it is only not the same sample.
+
+All three errors are about 5%, with a cosine of 0.998 to the reference: the direction
+is nearly the same, so training would still work, and nothing would announce the
+difference. That is why these are worth knowing in advance.
+
+**F2.3 The first scaling run is not usable, and why.** The medians, for the record:
+
+| Model | 1 GPU | 2 GPUs | 4 GPUs | Efficiency at 4 |
+|---|---|---|---|---|
+| 124M, strong scaling (64 sequences in total) | 86,647 | 144,218 | 252,660 | 73% |
+| 124M, weak scaling (16 per GPU) | 94,270 | 150,511 | 252,660 | 67% |
+| 355M, strong scaling (32 in total) | 36,272 | 58,357 | 107,870 | 74% |
+| 355M, weak scaling (8 per GPU) | 45,878 | 56,629 | 107,870 | 59% |
+| 30M, weak scaling (64 per GPU) | 356,211 | 449,201 | 712,019 | 50% |
+
+(tokens per second). Read naively, this says DDP scales badly. Four observations say
+the numbers measure something else:
+
+1. *The exchange is not where the time went.* With DDP's gradient all-reduce switched
+   off, 4 GPUs gave 319,037 tokens per second for the 124M model, still only 85% of
+   four times one GPU, and the 30M model reached 895,300, 63%. In M0 the same 30M model
+   on 4 GPUs of this GPU type scaled at 97% (F0.23).
+2. *One GPU alone was slower than six hours earlier.* The 30M model at batch 64 took
+   92 ms per step on GPU 0; in M1, on this same node, it took 67.5 ms (F1.7).
+3. *Forward and backward on rank 0 got slower as more GPUs were busy*, in runs where the
+   work per GPU was identical: 36.6 ms forward with 1 GPU busy, 51.7 with 2, 69.6 with 4.
+4. *Two of the four GPUs were hot.* The snapshot after each step shows GPUs 0 and 1 at
+   80 to 86 C and GPUs 2 and 3 at 28 to 38 C, after the same work. One snapshot caught
+   GPU 0 with throttle reason `0x20` and its clock at 1,680 of 1,980 MHz; by nvidia-smi's
+   list of reasons, `0x20` is a thermal slowdown.
+
+The likely explanation is that GPUs 0 and 1 were being slowed to stay within their
+temperature limit, more so when their neighbours were also working. This is not proven:
+the snapshots are taken after a step ends, when the GPUs are idle, so they caught the
+throttling once in 61 steps. And the design made it worse in two ways. The one-GPU
+baseline always ran on GPU 0, the hottest. And only rank 0 (GPU 0) recorded its timing,
+while a DDP step runs at the pace of the slowest rank.
+
+So P2.3 and P2.4 are not judged from this run. Rerun as job 17675711
+(`configs/sessions/m2b.yaml`) with three changes: every GPU's temperature, power, clock
+and throttle reason sampled once a second during each run; timing logged on every rank;
+and the 1-GPU and 2-GPU points taken on GPUs 0 and 1 and again on GPUs 2 and 3.
+
+This is the same lesson as F1.11 one level down. A scaling efficiency compares two
+measurements, and it is only as good as the assumption that the hardware was in the
+same state for both.
