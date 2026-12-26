@@ -1,0 +1,676 @@
+{
+ "root": "results/m3/h200",
+ "skip_steps": 10,
+ "runs": {
+  "L_ddp_bucketview_n4_b8": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 131775.99842610513,
+   "step_ms": 249.14696869964246,
+   "sections_ms": {
+    "data": 0.3316946000268217,
+    "forward": 46.44520449946867,
+    "backward": 191.10313109849812,
+    "optim": 9.48400540073635,
+    "agree": 1.2248888007889034
+   },
+   "peak_gb": 32.550418944,
+   "peak_reserved_gb": 33.783021568,
+   "state_gb": 12.38483712,
+   "state_bytes_per_param": 16.0004597237358,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_ddp_ckpt_n4": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 113128.92019899606,
+   "step_ms": 290.9935076997499,
+   "sections_ms": {
+    "data": 0.395868401392363,
+    "forward": 46.21425929944962,
+    "backward": 232.06070079904748,
+    "optim": 9.625182299350854,
+    "agree": 1.983496801403817
+   },
+   "peak_gb": 32.550419456,
+   "peak_reserved_gb": 33.887879168,
+   "state_gb": 15.480957696,
+   "state_bytes_per_param": 20.000460054472303,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu",
+   "checkpoint": {
+    "step": 20,
+    "seconds": 23.73492613799317,
+    "bytes": 9288949643,
+    "files": 8
+   }
+  },
+  "L_ddp_n2_b4": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 4,
+   "tokens_per_s": 80239.93624010414,
+   "step_ms": 102.09380519954719,
+   "sections_ms": {
+    "data": 0.3280805016402155,
+    "forward": 23.564353799156375,
+    "backward": 67.57527569861848,
+    "optim": 9.702802100218832,
+    "agree": 0.40755899899522774
+   },
+   "peak_gb": 23.23970304,
+   "peak_reserved_gb": 23.932698624,
+   "state_gb": 15.480891904,
+   "state_bytes_per_param": 20.000375055191654,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_ddp_n2_b8": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 8,
+   "tokens_per_s": 95235.88655910254,
+   "step_ms": 172.0361544008483,
+   "sections_ms": {
+    "data": 0.35977889856440015,
+    "forward": 47.29622980012209,
+    "backward": 113.4947368998837,
+    "optim": 9.590644100535428,
+    "agree": 0.5010852008126676
+   },
+   "peak_gb": 32.550418944,
+   "peak_reserved_gb": 33.887879168,
+   "state_gb": 15.48095744,
+   "state_bytes_per_param": 20.0004597237358,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_ddp_n4_b4": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 4,
+   "tokens_per_s": 151118.81700516358,
+   "step_ms": 108.41802449940587,
+   "sections_ms": {
+    "data": 0.33031109924195334,
+    "forward": 23.42804800064187,
+    "backward": 73.86919380078325,
+    "optim": 9.722580500965705,
+    "agree": 0.4700161989603657
+   },
+   "peak_gb": 23.23970304,
+   "peak_reserved_gb": 23.932698624,
+   "state_gb": 15.480891904,
+   "state_bytes_per_param": 20.000375055191654,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_ddp_n4_b8": {
+   "model": "gpt2-large",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 160493.35739395337,
+   "step_ms": 204.17054330027895,
+   "sections_ms": {
+    "data": 0.3690374986035749,
+    "forward": 46.49452770099742,
+    "backward": 145.91491129831414,
+    "optim": 9.589919499558164,
+    "agree": 1.1693028995068744
+   },
+   "peak_gb": 32.550418944,
+   "peak_reserved_gb": 33.887879168,
+   "state_gb": 15.48095744,
+   "state_bytes_per_param": 20.0004597237358,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_ckpt_n4": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 147041.96438122235,
+   "step_ms": 223.07587549948948,
+   "sections_ms": {
+    "data": 0.384288599161664,
+    "forward": 64.52251030132174,
+    "backward": 140.0768433995836,
+    "optim": 17.007938800088596,
+    "agree": 0.3765052984817885
+   },
+   "peak_gb": 22.829529088,
+   "peak_reserved_gb": 25.199378432,
+   "state_gb": 3.096696064,
+   "state_bytes_per_param": 4.0007438263897965,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu",
+   "checkpoint": {
+    "step": 20,
+    "seconds": 21.92688090699812,
+    "bytes": 9298456644,
+    "files": 11
+   }
+  },
+  "L_fsdp_mp_n4_b8": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 121699.67208640891,
+   "step_ms": 269.27818519980065,
+   "sections_ms": {
+    "data": 0.3875738999340683,
+    "forward": 68.0012931996316,
+    "backward": 181.96621179959038,
+    "optim": 16.953630901116412,
+    "agree": 0.4694573006418068
+   },
+   "peak_gb": 21.115393536,
+   "peak_reserved_gb": 23.060283392,
+   "state_gb": 3.096695808,
+   "state_bytes_per_param": 4.000743495653295,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_n2_b4": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 4,
+   "tokens_per_s": 53118.50954477735,
+   "step_ms": 154.22954759997083,
+   "sections_ms": {
+    "data": 0.28317370160948485,
+    "forward": 54.821011899912264,
+    "backward": 81.28811510105152,
+    "optim": 16.168490800919244,
+    "agree": 0.28142749943071976
+   },
+   "peak_gb": 15.84069376,
+   "peak_reserved_gb": 18.39202304,
+   "state_gb": 6.192541184,
+   "state_bytes_per_param": 8.000388284651677,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_n2_b8": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 8,
+   "tokens_per_s": 87793.86744226541,
+   "step_ms": 186.6189886997745,
+   "sections_ms": {
+    "data": 0.3410997996979859,
+    "forward": 62.71259640052448,
+    "backward": 106.4834835997317,
+    "optim": 16.40782879912876,
+    "agree": 0.22355229884851724
+   },
+   "peak_gb": 25.151409664,
+   "peak_reserved_gb": 28.284289024,
+   "state_gb": 6.19260672,
+   "state_bytes_per_param": 8.000472953195825,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_n4_b4": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 4,
+   "tokens_per_s": 105130.63372142098,
+   "step_ms": 155.84493480055244,
+   "sections_ms": {
+    "data": 0.3125317001831718,
+    "forward": 55.27272780018393,
+    "backward": 82.4298434999946,
+    "optim": 16.682015999685973,
+    "agree": 0.2908314003434498
+   },
+   "peak_gb": 13.518812672,
+   "peak_reserved_gb": 15.286140928,
+   "state_gb": 3.096630272,
+   "state_bytes_per_param": 4.000658827109148,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_n4_b8": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 128217.2676564136,
+   "step_ms": 255.56704780028673,
+   "sections_ms": {
+    "data": 0.3668886995001231,
+    "forward": 63.66264529860928,
+    "backward": 173.27497889928057,
+    "optim": 16.983720898861066,
+    "agree": 0.31099989864742383
+   },
+   "peak_gb": 22.829528576,
+   "peak_reserved_gb": 25.199378432,
+   "state_gb": 3.096695808,
+   "state_bytes_per_param": 4.000743495653295,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_fsdp_noreshard_n4_b8": {
+   "model": "gpt2-large",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 125389.38414317986,
+   "step_ms": 261.8001333001303,
+   "sections_ms": {
+    "data": 0.3742839995538816,
+    "forward": 65.6813420006074,
+    "backward": 168.6280447000172,
+    "optim": 16.75820090022171,
+    "agree": 0.3548684013367165
+   },
+   "peak_gb": 25.584370176,
+   "peak_reserved_gb": 27.780972544,
+   "state_gb": 3.096695808,
+   "state_bytes_per_param": 4.000743495653295,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "L_single_b8": {
+   "model": "gpt2-large",
+   "parallel": "none",
+   "world": 1,
+   "batch_size": 8,
+   "tokens_per_s": 53508.727267776776,
+   "step_ms": 153.0966869002441,
+   "sections_ms": {
+    "data": 0.38260879955487326,
+    "forward": 48.72134150064085,
+    "backward": 93.73144000055618,
+    "optim": 9.47926940061734,
+    "agree": 0.04280530047253705
+   },
+   "peak_gb": 29.454298624,
+   "peak_reserved_gb": 30.805065728,
+   "state_gb": 12.38483712,
+   "state_bytes_per_param": 16.0004597237358,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_ddp_bucketview_n4_b8": {
+   "model": "gpt2-xl",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 48824.90039610908,
+   "step_ms": 671.8384174004312,
+   "sections_ms": {
+    "data": 0.3612930995586794,
+    "forward": 81.09308429993689,
+    "backward": 568.3844735009188,
+    "optim": 17.37821630013059,
+    "agree": 3.879750399937621
+   },
+   "peak_gb": 55.746533888,
+   "peak_reserved_gb": 57.21030656,
+   "state_gb": 24.922505728,
+   "state_bytes_per_param": 16.000466437324025,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_ddp_n2_b4": {
+   "model": "gpt2-xl",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 4,
+   "tokens_per_s": 44779.47154876789,
+   "step_ms": 182.94107440015068,
+   "sections_ms": {
+    "data": 0.3518566001730506,
+    "forward": 42.900985600135755,
+    "backward": 121.17093169945292,
+    "optim": 17.477228998905048,
+    "agree": 0.41492220043437555
+   },
+   "peak_gb": 41.889454592,
+   "peak_reserved_gb": 42.486202368,
+   "state_gb": 31.152971776,
+   "state_bytes_per_param": 20.00048007872568,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_ddp_n2_b8": {
+   "model": "gpt2-xl",
+   "parallel": "ddp",
+   "world": 2,
+   "batch_size": 8,
+   "tokens_per_s": 53728.23305139281,
+   "step_ms": 304.94209690004936,
+   "sections_ms": {
+    "data": 0.40042529872152954,
+    "forward": 84.96089030013536,
+    "backward": 201.233690798108,
+    "optim": 17.515383499267045,
+    "agree": 0.4858601998421364
+   },
+   "peak_gb": 55.746533888,
+   "peak_reserved_gb": 57.60876544,
+   "state_gb": 31.153037312,
+   "state_bytes_per_param": 20.000522153410298,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_ddp_n4_b4": {
+   "model": "gpt2-xl",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 4,
+   "tokens_per_s": 83105.12938614021,
+   "step_ms": 197.1530114999041,
+   "sections_ms": {
+    "data": 0.3610234991356265,
+    "forward": 42.36422769972705,
+    "backward": 135.75008470070316,
+    "optim": 17.512470400106395,
+    "agree": 0.5822635983349755
+   },
+   "peak_gb": 41.889454592,
+   "peak_reserved_gb": 42.486202368,
+   "state_gb": 31.152971776,
+   "state_bytes_per_param": 20.00048007872568,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_ddp_n4_b8": {
+   "model": "gpt2-xl",
+   "parallel": "ddp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 67273.28421388262,
+   "step_ms": 487.86931990034645,
+   "sections_ms": {
+    "data": 0.44899059939780267,
+    "forward": 81.13048779923702,
+    "backward": 384.7470651977346,
+    "optim": 17.55718749918742,
+    "agree": 3.3198491983057465
+   },
+   "peak_gb": 55.746533888,
+   "peak_reserved_gb": 57.60876544,
+   "state_gb": 31.153037312,
+   "state_bytes_per_param": 20.000522153410298,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_mp_n4_b8": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 43995.140122914396,
+   "step_ms": 744.8779621001449,
+   "sections_ms": {
+    "data": 0.39992969977902254,
+    "forward": 188.78776599958655,
+    "backward": 531.8384023987164,
+    "optim": 22.47714839977562,
+    "agree": 0.6844256997283082
+   },
+   "peak_gb": 32.614725632,
+   "peak_reserved_gb": 35.43138304,
+   "state_gb": 6.231376384,
+   "state_bytes_per_param": 4.000598085067699,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_n2_b4": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 4,
+   "tokens_per_s": 39939.86095222158,
+   "step_ms": 205.10847100013052,
+   "sections_ms": {
+    "data": 0.29126010049367324,
+    "forward": 73.17656130035175,
+    "backward": 109.27628639983594,
+    "optim": 21.55713949905476,
+    "agree": 0.2739133997238241
+   },
+   "peak_gb": 26.76459008,
+   "peak_reserved_gb": 30.861688832,
+   "state_gb": 12.461638144,
+   "state_bytes_per_param": 8.00048057178839,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_n2_b8": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 2,
+   "batch_size": 8,
+   "tokens_per_s": 51867.49156983808,
+   "step_ms": 315.8818733994849,
+   "sections_ms": {
+    "data": 0.3652621009678114,
+    "forward": 96.60572280045017,
+    "backward": 196.16610229859361,
+    "optim": 21.633950199611714,
+    "agree": 0.2843487003701739
+   },
+   "peak_gb": 40.621669376,
+   "peak_reserved_gb": 45.669679104,
+   "state_gb": 12.46170368,
+   "state_bytes_per_param": 8.000522646473009,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_n4_b4": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 4,
+   "tokens_per_s": 71217.8686755496,
+   "step_ms": 230.316847100039,
+   "sections_ms": {
+    "data": 0.3389643992704805,
+    "forward": 75.47433440195164,
+    "backward": 131.54056940038572,
+    "optim": 22.358224000345217,
+    "agree": 0.5129160999786109
+   },
+   "peak_gb": 22.091894272,
+   "peak_reserved_gb": 24.628953088,
+   "state_gb": 6.231310848,
+   "state_bytes_per_param": 4.000556010383079,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_n4_b8": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 51266.487117508375,
+   "step_ms": 639.1895280001336,
+   "sections_ms": {
+    "data": 0.40171300061047077,
+    "forward": 176.60181160026696,
+    "backward": 438.2155313018302,
+    "optim": 22.55042839969974,
+    "agree": 0.6853279010101687
+   },
+   "peak_gb": 35.948973568,
+   "peak_reserved_gb": 39.45791488,
+   "state_gb": 6.231376384,
+   "state_bytes_per_param": 4.000598085067699,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_fsdp_noreshard_n4_b8": {
+   "model": "gpt2-xl",
+   "parallel": "fsdp",
+   "world": 4,
+   "batch_size": 8,
+   "tokens_per_s": 42850.04999583245,
+   "step_ms": 764.7503097003209,
+   "sections_ms": {
+    "data": 0.4052859992953017,
+    "forward": 208.59402740024962,
+    "backward": 531.3251760991989,
+    "optim": 22.186920698732138,
+    "agree": 1.0356940001656767
+   },
+   "peak_gb": 41.728329728,
+   "peak_reserved_gb": 44.809846784,
+   "state_gb": 6.231376384,
+   "state_bytes_per_param": 4.000598085067699,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  },
+  "XL_single_b8": {
+   "model": "gpt2-xl",
+   "parallel": "none",
+   "world": 1,
+   "batch_size": 8,
+   "tokens_per_s": 30374.752731027686,
+   "step_ms": 269.6976717998041,
+   "sections_ms": {
+    "data": 0.40463969999109395,
+    "forward": 85.11047299907659,
+    "backward": 166.03180860111024,
+    "optim": 17.481298701750347,
+    "agree": 0.0438221002696082
+   },
+   "peak_gb": 49.51605248,
+   "peak_reserved_gb": 51.23342336,
+   "state_gb": 24.922555904,
+   "state_bytes_per_param": 16.000498650754437,
+   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+  }
+ },
+ "comparison": {
+  "L_n2_b4": {
+   "predicted": {
+    "ddp_state_gb": 12.38448128,
+    "fsdp_resident_gb": 6.19224064,
+    "transient_gb": 0.7612672,
+    "saving_gb": 5.43097344
+   },
+   "ddp_peak_gb": 23.23970304,
+   "fsdp_peak_gb": 15.84069376,
+   "saving_gb": 7.399009279999998,
+   "saving_vs_predicted": 1.3623725768027322,
+   "ddp_state_gb": 15.480891904,
+   "fsdp_state_gb": 6.192541184,
+   "ddp_bytes_per_param": 20.000375055191654,
+   "fsdp_bytes_per_param": 8.000388284651677,
+   "fsdp_speed_vs_ddp": 0.6619959091920187
+  },
+  "L_n2_b8": {
+   "predicted": {
+    "ddp_state_gb": 12.38448128,
+    "fsdp_resident_gb": 6.19224064,
+    "transient_gb": 0.7612672,
+    "saving_gb": 5.43097344
+   },
+   "ddp_peak_gb": 32.550418944,
+   "fsdp_peak_gb": 25.151409664,
+   "saving_gb": 7.399009280000001,
+   "saving_vs_predicted": 1.3623725768027328,
+   "ddp_state_gb": 15.48095744,
+   "fsdp_state_gb": 6.19260672,
+   "ddp_bytes_per_param": 20.0004597237358,
+   "fsdp_bytes_per_param": 8.000472953195825,
+   "fsdp_speed_vs_ddp": 0.9218569870484833
+  },
+  "L_n4_b4": {
+   "predicted": {
+    "ddp_state_gb": 12.38448128,
+    "fsdp_resident_gb": 3.09612032,
+    "transient_gb": 0.7612672,
+    "saving_gb": 8.52709376
+   },
+   "ddp_peak_gb": 23.23970304,
+   "fsdp_peak_gb": 13.518812672,
+   "saving_gb": 9.720890368,
+   "saving_vs_predicted": 1.1400004082985478,
+   "ddp_state_gb": 15.480891904,
+   "fsdp_state_gb": 3.096630272,
+   "ddp_bytes_per_param": 20.000375055191654,
+   "fsdp_bytes_per_param": 4.000658827109148,
+   "fsdp_speed_vs_ddp": 0.6956819528161656
+  },
+  "L_n4_b8": {
+   "predicted": {
+    "ddp_state_gb": 12.38448128,
+    "fsdp_resident_gb": 3.09612032,
+    "transient_gb": 0.7612672,
+    "saving_gb": 8.52709376
+   },
+   "ddp_peak_gb": 32.550418944,
+   "fsdp_peak_gb": 22.829528576,
+   "saving_gb": 9.720890368,
+   "saving_vs_predicted": 1.1400004082985478,
+   "ddp_state_gb": 15.48095744,
+   "fsdp_state_gb": 3.096695808,
+   "ddp_bytes_per_param": 20.0004597237358,
+   "fsdp_bytes_per_param": 4.000743495653295,
+   "fsdp_speed_vs_ddp": 0.7988945445367337
+  },
+  "XL_n2_b4": {
+   "predicted": {
+    "ddp_state_gb": 24.9217792,
+    "fsdp_resident_gb": 12.4608896,
+    "transient_gb": 1.025312,
+    "saving_gb": 11.4355776
+   },
+   "ddp_peak_gb": 41.889454592,
+   "fsdp_peak_gb": 26.76459008,
+   "saving_gb": 15.124864511999998,
+   "saving_vs_predicted": 1.3226148290052264,
+   "ddp_state_gb": 31.152971776,
+   "fsdp_state_gb": 12.461638144,
+   "ddp_bytes_per_param": 20.00048007872568,
+   "fsdp_bytes_per_param": 8.00048057178839,
+   "fsdp_speed_vs_ddp": 0.8919234544499783
+  },
+  "XL_n2_b8": {
+   "predicted": {
+    "ddp_state_gb": 24.9217792,
+    "fsdp_resident_gb": 12.4608896,
+    "transient_gb": 1.025312,
+    "saving_gb": 11.4355776
+   },
+   "ddp_peak_gb": 55.746533888,
+   "fsdp_peak_gb": 40.621669376,
+   "saving_gb": 15.124864512000002,
+   "saving_vs_predicted": 1.3226148290052269,
+   "ddp_state_gb": 31.153037312,
+   "fsdp_state_gb": 12.46170368,
+   "ddp_bytes_per_param": 20.000522153410298,
+   "fsdp_bytes_per_param": 8.000522646473009,
+   "fsdp_speed_vs_ddp": 0.9653675288414032
+  },
+  "XL_n4_b4": {
+   "predicted": {
+    "ddp_state_gb": 24.9217792,
+    "fsdp_resident_gb": 6.2304448,
+    "transient_gb": 1.025312,
+    "saving_gb": 17.6660224
+   },
+   "ddp_peak_gb": 41.889454592,
+   "fsdp_peak_gb": 22.091894272,
+   "saving_gb": 19.79756032,
+   "saving_vs_predicted": 1.1206574899395576,
+   "ddp_state_gb": 31.152971776,
+   "fsdp_state_gb": 6.231310848,
+   "ddp_bytes_per_param": 20.00048007872568,
+   "fsdp_bytes_per_param": 4.000556010383079,
+   "fsdp_speed_vs_ddp": 0.856961167157835
+  },
+  "XL_n4_b8": {
+   "predicted": {
+    "ddp_state_gb": 24.9217792,
+    "fsdp_resident_gb": 6.2304448,
+    "transient_gb": 1.025312,
+    "saving_gb": 17.6660224
+   },
+   "ddp_peak_gb": 55.746533888,
+   "fsdp_peak_gb": 35.948973568,
+   "saving_gb": 19.797560320000002,
+   "saving_vs_predicted": 1.1206574899395578,
+   "ddp_state_gb": 31.153037312,
+   "fsdp_state_gb": 6.231376384,
+   "ddp_bytes_per_param": 20.000522153410298,
+   "fsdp_bytes_per_param": 4.000598085067699,
+   "fsdp_speed_vs_ddp": 0.7620630940882316
+  }
+ }
+}

@@ -15,14 +15,20 @@ import sys
 from pathlib import Path
 
 from til.bench.m1_report import read_jsonl
-from til.model import MODEL_SIZES, build_model
+from til.model import MODEL_SIZES
 
 SKIP_STEPS = 10
 GB = 1e9
 
 
 def params(model: str) -> dict:
-    return build_model(model).param_counts()
+    """Parameter counts by arithmetic (building GPT-2 XL just to count it takes minutes on
+    a laptop). tests/test_units.py checks this against the real model."""
+    size = MODEL_SIZES[model]
+    d = size.d_model
+    block = 2 * 2 * d + (3 * d * d + 3 * d) + (d * d + d) + (4 * d * d + 4 * d) + (4 * d * d + d)
+    root = size.vocab * d + size.ctx * d + 2 * d
+    return {"total": root + size.n_layer * block, "block": block, "root": root}
 
 
 def predicted(model: str, n: int) -> dict:

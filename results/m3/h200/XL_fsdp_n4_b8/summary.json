@@ -1,0 +1,9 @@
+{
+ "steps": 30,
+ "train_s": 20.62446603400167,
+ "final_loss": 5.999832034111023,
+ "tokens_per_s_median": 51549.93382215169,
+ "tokens_per_step": 32768,
+ "world": 4,
+ "resumed": false
+}

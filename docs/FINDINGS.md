@@ -731,3 +731,129 @@ and the 1-GPU and 2-GPU points taken on GPUs 0 and 1 and again on GPUs 2 and 3.
 This is the same lesson as F1.11 one level down. A scaling efficiency compares two
 measurements, and it is only as good as the assumption that the hardware was in the
 same state for both.
+
+## 2026-12-26: M3, FSDP2 against DDP (job 17673489)
+
+4 x H200 on node `atl1-1-02-014-9-0`. Waited 57 min, ran 16 min 33 s; all 26 runs exited
+0. Plan: `configs/sessions/m3.yaml`. Files: `results/m3/h200/`, summary in `report.json`
+from `python -m til.bench.m3_report`. GPT-2 large (774.0M parameters) and GPT-2 XL
+(1,557.6M), 1,024 tokens per sequence, bfloat16 autocast, 30 steps each. Memory is read
+on rank 0: "state" is what is allocated right after the optimizer step (weights,
+gradients, optimizer state, and nothing from the forward pass); "peak" is the maximum
+during the run.
+
+**F3.2 What each method holds between steps, in bytes per parameter (P3.3 holds
+exactly).**
+
+| | Bytes per parameter | GPT-2 large | GPT-2 XL |
+|---|---|---|---|
+| One GPU, no DDP | 16.00 | 12.38 GB | 24.92 GB |
+| DDP, default | 20.00 | 15.48 GB | 31.15 GB |
+| DDP, `gradient_as_bucket_view=True` | 16.00 | 12.38 GB | 24.92 GB |
+| FSDP2, 2 GPUs | 8.00 | 6.19 GB | 12.46 GB |
+| FSDP2, 4 GPUs | 4.00 | 3.10 GB | 6.23 GB |
+
+- 16 is 4 (weight) + 4 (gradient) + 8 (AdamW's two running averages).
+- Default DDP adds 4: it copies the gradients into its own communication buffers
+  ("buckets") and keeps both. With the bucket-view option the gradients live inside
+  the buckets, and the extra copy is gone.
+- FSDP2 holds exactly 16 / N. Weights, gradients and both running averages are all cut
+  into N parts. Nothing is left whole between steps.
+
+**F3.3 The peak-memory saving, predicted against measured (P3.1 fails; the formula was
+wrong and the corrected one fits to 0.01 GB).**
+
+| Model | GPUs | Predicted saving | Measured saving | Measured / predicted |
+|---|---|---|---|---|
+| Large | 2 | 5.43 GB | 7.40 GB | 1.36 |
+| Large | 4 | 8.53 GB | 9.72 GB | 1.14 |
+| XL | 2 | 11.44 GB | 15.12 GB | 1.32 |
+| XL | 4 | 17.67 GB | 19.80 GB | 1.12 |
+
+Two of four are outside the 15% I allowed, and all four err the same way: FSDP2 saved
+more than predicted. The prediction was 16P(1 - 1/N) - T, with T "one or two whole
+blocks of weights plus gradients, and the root". Two things in it were wrong.
+
+1. *The peak is not where I assumed.* Peak memory is reached at the start of the
+   backward pass, when every activation of the forward pass is still held. At that
+   moment no gradient exists yet. So at the peak FSDP2 holds 12 bytes per parameter
+   over N (weights and running averages, sharded), not 16 over N.
+2. *DDP's buckets are permanent.* At that same moment DDP holds 16 bytes per parameter:
+   12 for weights and running averages, plus its buckets, which are gradient-sized and
+   never freed. (This is also why default DDP and bucket-view DDP have the same peak,
+   32.55 GB for large, although they differ by 3.1 GB between steps.)
+
+Corrected: **saving at the peak = 16P - 12P/N - T'**, where T' is what FSDP2 has whole
+at that moment: the root group's weights (4 bytes x 65.6M = 0.26 GB for large) and one
+block's weights (4 bytes x 19.7M = 0.08 GB), 0.34 GB in total; 0.45 GB for XL.
+
+| Model | GPUs | Corrected formula | Measured |
+|---|---|---|---|
+| Large | 2 | 12.38 - 4.64 - 0.34 = 7.40 GB | 7.40 GB |
+| Large | 4 | 12.38 - 2.32 - 0.34 = 9.72 GB | 9.72 GB |
+| XL | 2 | 24.92 - 9.35 - 0.45 = 15.12 GB | 15.12 GB |
+| XL | 4 | 24.92 - 4.67 - 0.45 = 19.80 GB | 19.80 GB |
+
+The corrected formula was fitted after seeing the data, so its agreement is an
+explanation, not a passed prediction. What it says about FSDP2: the transient cost of
+making weights whole is small (0.3 to 0.5 GB here), because only one block is whole at a
+time and the root is only embeddings.
+
+**F3.4 The saving does not depend on batch size (P3.2 holds exactly).** Large on 2
+GPUs: 7.40 GB at 4 sequences per GPU and 7.40 GB at 8. XL on 4 GPUs: 19.80 and 19.80.
+Activations are the part of memory that grows with the batch (about 20 GB for large at
+8 x 1,024 tokens), and FSDP2 does not shard them. So FSDP2 helps when the model is
+large relative to the GPU, and does nothing for a batch that is too large.
+
+**F3.5 Keeping weights whole after the forward pass (`reshard_after_forward=False`;
+P3.5 fails on both counts).** Peak memory rose by 2.75 GB for large and 5.78 GB for XL
+on 4 GPUs. The prediction was 4P(1 - 1/N), 2.32 and 4.67 GB. The measured numbers are
+4P minus what was already whole (3.10 - 0.34 = 2.76; 6.23 - 0.45 = 5.78): a whole copy
+of every weight is kept in addition to the shards, which are not released. And it was
+not faster in this run: 125,389 against 128,217 tokens per second for large, 42,850
+against 51,266 for XL. See F3.7 before trusting either speed.
+
+**F3.6 The mixed-precision policy.** Making the weights whole as bfloat16 instead of
+32-bit lowered the peak by 1.7 GB for large and 3.3 GB for XL on 4 GPUs, because the
+whole copies and the activations computed from them are half the size.
+
+**F3.7 Speed: only the 2-GPU comparisons are clean (P3.4 partly holds).** On this node
+GPU 2 ran hot (82 to 84 C after 4-GPU runs, against 36 to 48 C for the others), and the
+per-rank timing added during this job shows what that does. GPT-2 large with DDP on 4
+GPUs, forward pass per rank: 46.2, 46.7, 96.6 and 46.5 ms. Rank 2 took twice as long as
+the others for the same work, and the other three then waited for it inside the
+backward pass's gradient exchange (their backward is 232 ms against its 183 ms). Every
+4-GPU step ran at the pace of the hot GPU. So 4-GPU speeds from this job are not
+comparable with each other or with the 2-GPU ones.
+
+On GPUs 0 and 1, which stayed cool:
+
+| Model, sequences per GPU | DDP, 2 GPUs | FSDP2, 2 GPUs | FSDP2 / DDP |
+|---|---|---|---|
+| Large, 8 | 95,236 | 87,794 | 0.92 |
+| XL, 8 | 53,728 | 51,867 | 0.97 |
+| Large, 4 | 80,240 | 53,119 | 0.66 |
+| XL, 4 | 44,779 | 39,940 | 0.89 |
+
+(tokens per second). At 8 sequences per GPU FSDP2 is 3 to 8% slower, inside or better
+than the predicted 5 to 20%. At 4 it is 11% and 34% slower. FSDP2's extra work per step
+is fixed (gather every block's weights twice, scatter every gradient once), so it is a
+larger share of a shorter step: the forward pass of large takes 55 ms under FSDP2
+against 24 ms under DDP at 4 sequences. One run of each, so the 34% in particular needs
+a repeat before it is quoted.
+
+Also clean, from the same two GPUs: DDP on 2 GPUs gave 1.78 times the single-GPU
+throughput for large (95,236 against 53,509) and 1.77 times for XL, 89% efficiency.
+
+**F3.8 Checkpoints of a 774M-parameter model.**
+
+| | Size | Files | Write time |
+|---|---|---|---|
+| DDP (rank 0 writes the whole model) | 9.29 GB | 8 | 23.7 s |
+| FSDP2 (each rank writes its shards) | 9.30 GB | 11 | 21.9 s |
+
+Both are 12 bytes per parameter: weights and two running averages, no gradients. The
+FSDP2 checkpoint is four files of 2.32 GB, one per rank, plus a 1 MB index. Writing in
+parallel from four ranks was only 8% faster than one rank writing everything, so the
+shared file system, not the writer, sets the speed here (about 400 MB per second,
+including the checksum pass over every file).

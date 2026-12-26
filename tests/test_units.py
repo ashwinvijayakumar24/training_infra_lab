@@ -100,3 +100,11 @@ def test_manual_attention_matches_fused():
     manual.load_state_dict(fused.state_dict())
     idx = torch.randint(0, MODEL_SIZES["tiny"].vocab, (3, 32))
     assert torch.allclose(fused(idx), manual(idx), atol=1e-5)
+
+
+def test_report_parameter_arithmetic_matches_the_model():
+    from til.bench.m3_report import params
+
+    for name in ("tiny", "30m", "gpt2"):
+        assert params(name) == build_model(name).param_counts()
+    assert params("gpt2-xl")["total"] == 1_557_611_200

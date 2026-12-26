@@ -23,3 +23,4 @@
 {"job_id": "17675339", "submit_unix": 1798270997, "gpu": "h200", "ngpus": 2, "time": "00:30:00", "args": "til.train model=30m parallel=ddp batch_size=32 max_steps=12000 warmup_steps=500 log_every=50 eval_every=0 ckpt_every=2000 ckpt_every_s=0 out=results/m4/preempt"}
 {"job_id": "17675461", "submit_unix": 1798271331, "gpu": "h200", "ngpus": 4, "time": "00:45:00", "args": "til.bench.session configs/sessions/m5.yaml"}
 {"job_id": "17675462", "submit_unix": 1798271331, "gpu": "h200", "ngpus": 2, "time": "00:30:00", "args": "til.bench.session configs/sessions/m5_nodes.yaml"}
+{"job_id": "17675711", "submit_unix": 1798271910, "gpu": "h200", "ngpus": 4, "time": "01:15:00", "args": "til.bench.session configs/sessions/m2b.yaml"}
