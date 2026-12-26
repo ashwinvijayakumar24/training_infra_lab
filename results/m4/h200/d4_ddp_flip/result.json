@@ -1,0 +1,29 @@
+{
+ "action": "flip",
+ "target": "results/m4/h200/d4_ddp",
+ "time_unix": 1798270628.6296012,
+ "flipped": {
+  "checkpoint": "step_00000040",
+  "file": "model.pt",
+  "offset": 60298271,
+  "bytes": 120596543
+ },
+ "checkpoints": [
+  {
+   "name": "step_00000040",
+   "problem": "model.pt fails its checksum"
+  },
+  {
+   "name": "step_00000020",
+   "problem": null
+  }
+ ],
+ "tmp_dirs": [],
+ "find_latest": "step_00000020",
+ "rejected": [
+  {
+   "checkpoint": "step_00000040",
+   "reason": "model.pt fails its checksum"
+  }
+ ]
+}

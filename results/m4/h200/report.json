@@ -1,0 +1,215 @@
+{
+ "root": "results/m4/h200",
+ "drill1_kill_one_rank": {
+  "d1_srun_no_kill_flag": {
+   "attempts": [
+    {
+     "exit_code": 137,
+     "seconds": 129.1,
+     "timed_out": true
+    }
+   ],
+   "last_step_logged": 40
+  },
+  "d1_srun_kill_flag": {
+   "attempts": [
+    {
+     "exit_code": 137,
+     "seconds": 41.6,
+     "timed_out": false
+    }
+   ],
+   "last_step_logged": 40
+  },
+  "d1_torchrun": {
+   "attempts": [
+    {
+     "exit_code": 1,
+     "seconds": 42.3,
+     "timed_out": false
+    }
+   ],
+   "last_step_logged": 40
+  }
+ },
+ "drill2_stop_signal": {
+  "sigusr1": {
+   "attempts": [
+    {
+     "exit_code": 75,
+     "seconds": 13.5,
+     "timed_out": false
+    },
+    {
+     "exit_code": 0,
+     "seconds": 12.4,
+     "timed_out": false
+    }
+   ],
+   "resumed_from_step": 61,
+   "lost_steps": 0,
+   "downtime_s": 9.328758716583252,
+   "every_step_once": true,
+   "identical_to_straight": false,
+   "max_rel_diff_to_straight": 0.0028148656859070336
+  },
+  "sigterm": {
+   "attempts": [
+    {
+     "exit_code": 75,
+     "seconds": 17.6,
+     "timed_out": false
+    },
+    {
+     "exit_code": 0,
+     "seconds": 12.3,
+     "timed_out": false
+    }
+   ],
+   "resumed_from_step": 61,
+   "lost_steps": 0,
+   "downtime_s": 9.706645011901855,
+   "every_step_once": true,
+   "identical_to_straight": false,
+   "max_rel_diff_to_straight": 0.002326637767000014
+  }
+ },
+ "drill3_kill_inside_checkpoint": {
+  "ckpt_begin": {
+   "find_latest": "step_00000020",
+   "tmp_dirs_left": [
+    "step_00000040.tmp"
+   ],
+   "rejected": [],
+   "resumed_from": [
+    20,
+    20
+   ],
+   "every_step_once": true
+  },
+  "ckpt_after_model": {
+   "find_latest": "step_00000020",
+   "tmp_dirs_left": [
+    "step_00000040.tmp"
+   ],
+   "rejected": [],
+   "resumed_from": [
+    20,
+    20
+   ],
+   "every_step_once": true
+  },
+  "ckpt_before_manifest": {
+   "find_latest": "step_00000020",
+   "tmp_dirs_left": [
+    "step_00000040.tmp"
+   ],
+   "rejected": [],
+   "resumed_from": [
+    20,
+    20
+   ],
+   "every_step_once": true
+  },
+  "ckpt_before_rename": {
+   "find_latest": "step_00000020",
+   "tmp_dirs_left": [
+    "step_00000040.tmp"
+   ],
+   "rejected": [],
+   "resumed_from": [
+    20,
+    20
+   ],
+   "every_step_once": true
+  },
+  "ckpt_after_rename": {
+   "find_latest": "step_00000040",
+   "tmp_dirs_left": [],
+   "rejected": [],
+   "resumed_from": [
+    20,
+    40
+   ],
+   "every_step_once": true
+  }
+ },
+ "drill4_corruption": {
+  "ddp": {
+   "flipped": {
+    "checkpoint": "step_00000040",
+    "file": "model.pt",
+    "offset": 60298271,
+    "bytes": 120596543
+   },
+   "find_latest_after_flip": "step_00000020",
+   "rejected": [
+    {
+     "checkpoint": "step_00000040",
+     "reason": "model.pt fails its checksum"
+    }
+   ],
+   "resumed_from_step": 20,
+   "lost_steps": 25,
+   "every_step_once": true
+  },
+  "fsdp": {
+   "flipped": {
+    "checkpoint": "step_00000040",
+    "file": "dcp/__1_0.distcp",
+    "offset": 90682292,
+    "bytes": 181364584
+   },
+   "find_latest_after_flip": "step_00000020",
+   "rejected": [
+    {
+     "checkpoint": "step_00000040",
+     "reason": "dcp/__1_0.distcp fails its checksum"
+    }
+   ],
+   "resumed_from_step": 20,
+   "lost_steps": 25,
+   "every_step_once": true
+  }
+ },
+ "drill5_exact_resume": {
+  "ddp": {
+   "steps": 200,
+   "steps_resumed_run": 200,
+   "identical": true,
+   "first_differing_step": null,
+   "attempts": [
+    {
+     "exit_code": 137,
+     "seconds": 52.9,
+     "timed_out": false
+    },
+    {
+     "exit_code": 0,
+     "seconds": 18.1,
+     "timed_out": false
+    }
+   ],
+   "final_loss": 3.586051106452942
+  },
+  "fsdp": {
+   "steps": 200,
+   "steps_resumed_run": 200,
+   "identical": true,
+   "first_differing_step": null,
+   "attempts": [
+    {
+     "exit_code": 137,
+     "seconds": 63.2,
+     "timed_out": false
+    },
+    {
+     "exit_code": 0,
+     "seconds": 23.0,
+     "timed_out": false
+    }
+   ],
+   "final_loss": 3.5912771224975586
+  }
+ }
+}

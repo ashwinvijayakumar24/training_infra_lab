@@ -504,3 +504,107 @@ Mishap found by the rehearsal: the hung survivor outlived its drill step, and a 
 then waited forever on a pipe the orphan still held. The session now kills every
 process whose command line names the step's output directory after a step that was
 timed out, used torchrun, or ran without `--kill-on-bad-exit`.
+
+## 2026-12-26: M3 probe and M4, the failure drills on two H200s
+
+**F3.1 FSDP2 works on real GPUs (job 17673085, 2 x H200, waited 45 min, ran 2 min 52 s).**
+Files: `results/m3/probe/`. The 30M model, 32 x 512 tokens per GPU, 60 steps each.
+This job shared its node with other jobs and is too short for speed claims; the memory
+column is the point.
+
+| Run | Tokens per second | Memory held after the optimizer step |
+|---|---|---|
+| DDP | 839,687 | 0.603 GB = 20.0 bytes per parameter |
+| FSDP2 | 657,202 | 0.241 GB = 8.0 bytes per parameter |
+
+- DDP holds 20 bytes per parameter, as P3.3 predicted: 4 for the weight, 4 for the
+  gradient, 8 for AdamW's two running averages, and 4 for DDP's own copy of the
+  gradients in its communication buffer.
+- FSDP2 on 2 GPUs holds 8 bytes per parameter, which is 16 / 2 exactly: every kind of
+  state is cut in half.
+- A checkpoint, a SIGKILL of rank 1 and a resume all worked with sharded state. The
+  checkpoint was 363 MB in 7 files and took 1.57 s.
+- Mishap: two gradient-check steps in the probe plan failed in 3 s with
+  `KeyError: "bad argument 'batch_size=32'"`. The plan's `common` list of trainer
+  options is added to every step, and the gradient check does not accept trainer
+  options. A mistake in the plan file, not in the trainer; the M2 plan has no `common`
+  list.
+
+**M4: job 17673487 (2 x H200, waited 35 min, ran 19 min 3 s).** Plan:
+`configs/sessions/m4.yaml` (40 step attempts). Files: `results/m4/h200/`, summary in
+`report.json` from `python -m til.bench.m4_report results/m4/h200`. The 30M model with
+DDP on two ranks unless stated.
+
+**F4.1 Drill 1, one rank killed with SIGKILL at step 40 (P4.1 holds in two parts of
+three).**
+
+| Launcher | What the surviving rank did | Time from the death to the end of the step |
+|---|---|---|
+| `srun` without `--kill-on-bad-exit` | Hung. Slurm logged "task 1: Killed" and did nothing else | Never ended; stopped by the drill's own limit after 119 s |
+| `srun --kill-on-bad-exit=1` | Killed by Slurm | 30.7 s |
+| `torchrun` | Sent SIGTERM at once, then SIGKILL | 31.1 s |
+
+- *Why the survivor hangs.* It is inside the gradient all-reduce, a collective that
+  returns only when every rank has contributed. The dead rank never will. Nothing in the
+  survivor notices that its peer is gone, so it waits. This cluster's default is
+  `KillOnBadExit = 0`, so without the flag a job with one dead rank sits there holding
+  its GPUs until the time limit. That is the answer to "why does one dead process end
+  the whole job": it has to, because the alternative is a job that never ends.
+- *The prediction said "within seconds" for the flag; it took 31 s.* Slurm first sends
+  SIGTERM to the surviving rank. A Python signal handler runs only between Python
+  instructions, and the survivor is blocked inside a C call, so the handler never runs
+  (F0.7). Slurm then waits `KillWait`, which is 30 s here, and sends SIGKILL. torchrun
+  does the same with its own 30 s. Both launchers end the job; neither can do it
+  faster than their kill delay, because the survivor cannot be asked nicely.
+
+**F4.2 Drill 2, a stop signal delivered to rank 1 only (P4.2 holds).** USR1, then
+separately TERM, at step 60 of 120. In both cases only rank 1 logged the signal; both
+ranks agreed to stop at step 61, wrote one checkpoint (`step_00000061`), and exited with
+code 75. The retry resumed from step 61 with 0 lost steps after 9.3 s and 9.7 s of
+downtime, and every step from 1 to 120 appears exactly once in the trace. The loss
+curve differs from an uninterrupted run by 0.28% at most, which is the ordinary
+run-to-run difference of the default (non-repeatable) GPU arithmetic (F1.9); the
+bit-exact version of this check is drill 5. The mechanism: each step ends with one
+all-reduce that carries a "stop requested" flag, so a signal seen by one rank is known
+to all of them one step later.
+
+**F4.3 Drill 3, SIGKILL at five points inside the step-40 checkpoint write (P4.3
+holds).**
+
+| Kill point | Newest checkpoint a restart finds | Left on disk |
+|---|---|---|
+| Directory created | step 20 | `step_00000040.tmp` |
+| Model file written | step 20 | `step_00000040.tmp` |
+| Before the manifest | step 20 | `step_00000040.tmp` |
+| Before the rename | step 20 | `step_00000040.tmp` |
+| After the rename | step 40 | nothing |
+
+No checkpoint was ever rejected: an incomplete one is invisible because it does not have
+its final name yet. All five runs then finished with every step exactly once.
+
+**F4.4 Drill 4, one flipped bit (P4.4 holds).** One bit was changed in the middle of the
+newest checkpoint's largest file: `model.pt` (121 MB) for DDP and `dcp/__1_0.distcp`
+(181 MB, rank 1's shards) for FSDP2. On restart the loader rejected `step_00000040`
+with "model.pt fails its checksum" and "dcp/__1_0.distcp fails its checksum", loaded
+`step_00000020`, logged the rejection in `resumes.jsonl`, and finished, having lost 25
+steps instead of 5. PyTorch's distributed checkpoint has no checksum of its own, so
+without the manifest the FSDP2 run would have loaded a damaged weight.
+
+**F4.5 Drill 5, bit-exact resume on two GPUs (P4.5 holds, with the repeatable model).**
+200 steps straight against SIGKILL of rank 1 at step 150 and a resume from step 100,
+with `deterministic=true`. DDP: all 200 losses identical. FSDP2: all 200 losses
+identical. So the per-rank random-number files, the optimizer state and, for FSDP2, the
+shards written by different ranks all come back exactly. As in M1, this holds only with
+the repeatable model (F1.9, F1.12).
+
+**F4.6 What a crash costs.** Downtime from the kill to the first step after the resume
+was 39 to 49 s in every kill drill, against 9 to 10 s for a signalled stop. About 31 s
+of that is Slurm's kill delay from F4.1, and the rest is process start-up. Work lost
+was the steps since the last checkpoint.
+
+**F4.7 The GPU snapshot works.** Each step record now has every GPU's temperature,
+power draw and clock speed before and after (for example GPU 0 idle: 59 C, 90 W,
+345 MHz of a 1,980 MHz maximum), so a slow run can be matched to a slow or hot GPU.
+
+Still open in M4: the end-to-end version of drill 2, where the signal goes to the job's
+batch shell and the job resubmits itself (job 17675339).

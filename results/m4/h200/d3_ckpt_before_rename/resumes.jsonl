@@ -1,0 +1,2 @@
+{"time_unix": 1798270428.2352607, "step": 20, "checkpoint": "step_00000020", "saved_world": 2, "world": 2, "rng_restored": true, "rejected": [], "lost_steps": 5, "downtime_s": 39.9146044254303, "job_id": "17673487", "restart": 1}
+{"time_unix": 1798270474.3536983, "step": 20, "checkpoint": "step_00000020", "saved_world": 2, "world": 2, "rng_restored": true, "rejected": [], "lost_steps": 20, "downtime_s": 86.03093886375427, "job_id": "17673487", "restart": 2}

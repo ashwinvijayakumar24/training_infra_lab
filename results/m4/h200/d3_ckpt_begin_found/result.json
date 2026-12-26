@@ -1,0 +1,16 @@
+{
+ "action": "inspect",
+ "target": "results/m4/h200/d3_ckpt_begin",
+ "time_unix": 1798270163.3794749,
+ "checkpoints": [
+  {
+   "name": "step_00000020",
+   "problem": null
+  }
+ ],
+ "tmp_dirs": [
+  "step_00000040.tmp"
+ ],
+ "find_latest": "step_00000020",
+ "rejected": []
+}
