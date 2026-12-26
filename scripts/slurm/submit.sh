@@ -26,7 +26,8 @@ case "$GPU" in
 esac
 MEM=$(( N * ${TIL_MEM_PER_GPU_G:-48} ))G
 RES="--job-name=${TIL_JOB_NAME:-til} --account=$TIL_ACCOUNT --qos=$QOS --partition=gpu-$GPU --gres=gpu:$GPU:$N"
-RES="$RES --nodes=${TIL_NODES:-1} --ntasks=$N --cpus-per-task=$CPUS --mem=$MEM --time=$TIME"
+# Several nodes: NGPUS is per node (that is what --gres means); TIL_NTASKS is the total rank count.
+RES="$RES --nodes=${TIL_NODES:-1} --ntasks=${TIL_NTASKS:-$N} --cpus-per-task=$CPUS --mem=$MEM --time=$TIME"
 export TIL_SBATCH_ARGS="$RES" TIL_REPO TIL_PY TIL_MODULES="${TIL_MODULES:-}"
 
 cd "$TIL_REPO"

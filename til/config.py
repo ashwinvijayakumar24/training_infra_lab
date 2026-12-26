@@ -47,6 +47,7 @@ class Config:
     fsdp_reshard: bool = True  # FSDP2 reshard_after_forward: free whole weights between forward and backward
     fsdp_mp: bool = False  # FSDP2 mixed-precision policy: all-gather weights as bfloat16, reduce gradients in float32
     fused_adamw: bool = True  # AdamW's single-kernel GPU implementation
+    compile: bool = False  # torch.compile the model (M5); the first steps then include compilation
     # ---- run bookkeeping
     out: str = "results/dev/run"
     seed: int = 1337

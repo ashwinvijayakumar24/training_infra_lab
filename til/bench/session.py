@@ -58,7 +58,7 @@ EXIT_REQUEUE = 75
 
 
 def step_command(ranks: int, module: str, args: list[str], kill_on_bad_exit: bool = True,
-                 launcher: str = "srun") -> list[str]:
+                 launcher: str = "srun", srun_args: list[str] | None = None) -> list[str]:
     py = [sys.executable, "-m", module, *args]
     if launcher == "torchrun":
         # PyTorch's own launcher: starts the ranks itself and sets RANK and WORLD_SIZE
@@ -67,7 +67,7 @@ def step_command(ranks: int, module: str, args: list[str], kill_on_bad_exit: boo
         # every rank sees all the job's GPUs and uses the one matching its rank (F0.16)
         return ["srun", f"--ntasks={ranks}", "--overlap",
                 f"--cpus-per-task={os.environ.get('SLURM_CPUS_PER_TASK', '4')}",
-                f"--kill-on-bad-exit={int(kill_on_bad_exit)}", "--label", *py]
+                f"--kill-on-bad-exit={int(kill_on_bad_exit)}", "--label", *(srun_args or []), *py]
     extra = [] if kill_on_bad_exit else ["--no-kill-on-bad-exit"]
     return [sys.executable, "scripts/launch_local.py", "-n", str(ranks), "--grace", "2", *extra, "--", *py[1:]]
 
@@ -168,7 +168,8 @@ def main() -> int:
             break
         args = [*plan.get("common", []), *step.get("args", []), f"out={step_out}"]
         cmd = step_command(ranks, step.get("module", "til.train"), args,
-                           bool(step.get("kill_on_bad_exit", True)), step.get("launcher", "srun"))
+                           bool(step.get("kill_on_bad_exit", True)), step.get("launcher", "srun"),
+                           step.get("srun_args"))
         limit = step.get("timeout")
         env = {**os.environ, **{k: str(v).replace("{out}", str(step_out)) for k, v in step.get("env", {}).items()}}
         for attempt in range(1 + int(step.get("retries", 0))):

@@ -1,0 +1,45 @@
+# M5 (stretch), part 1: resume on a different GPU count, and torch.compile.
+# Four GPUs on one node, about 15 minutes. Submit with:
+#   TIL_JOB_NAME=til-m5 TIL_LAUNCH=direct TIL_OUT=results/m5/h200 bash scripts/slurm/submit.sh h200 4 00:45:00 \
+#       til.bench.session configs/sessions/m5.yaml
+out: results/m5/h200
+warm: ['data/tinystories/*.bin']
+steps:
+  # ---- P5.1: FSDP2 on 4 ranks, killed at step 150, resumed from the step-100 checkpoint on
+  # 2 ranks. The global batch stays 64 sequences (16 x 4, then 32 x 2), so the same
+  # sequences are used at every step. Repeatable model, so any difference is the split.
+  - name: world_straight4
+    ranks: 4
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}
+    args: [model=30m, parallel=fsdp, batch_size=16, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  - name: world_straight2
+    ranks: 2
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}
+    args: [model=30m, parallel=fsdp, batch_size=32, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=0, ckpt_every_s=0]
+  - name: world_4_then_2
+    ranks: 4
+    expect: fail
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8", TIL_FAULT: "step_150@1"}
+    args: [model=30m, parallel=fsdp, batch_size=16, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  - name: world_resume_on_2
+    ranks: 2
+    out: world_4_then_2
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}
+    args: [model=30m, parallel=fsdp, batch_size=32, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  # the same with DDP: one whole-model file, so the rank count does not matter to it
+  - name: world_ddp_4_then_2
+    ranks: 4
+    expect: fail
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8", TIL_FAULT: "step_150@1"}
+    args: [model=30m, parallel=ddp, batch_size=16, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  - name: world_ddp_resume_on_2
+    ranks: 2
+    out: world_ddp_4_then_2
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}
+    args: [model=30m, parallel=ddp, batch_size=32, deterministic=true, max_steps=200, log_every=1, eval_every=0, ckpt_every=100, ckpt_every_s=0]
+  # ---- P5.2: torch.compile on the 124M model, one GPU, 16 x 1024 tokens per step
+  - {name: compile_off_1, ranks: 1, args: [model=gpt2, parallel=none, batch_size=16, max_steps=300, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: compile_on_1, ranks: 1, args: [model=gpt2, parallel=none, batch_size=16, max_steps=300, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0, compile=true]}
+  - {name: compile_off_2, ranks: 1, args: [model=gpt2, parallel=none, batch_size=16, max_steps=300, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: compile_on_2, ranks: 1, args: [model=gpt2, parallel=none, batch_size=16, max_steps=300, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0, compile=true]}
+  - {name: compile_on_ddp4, ranks: 4, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=200, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0, compile=true]}

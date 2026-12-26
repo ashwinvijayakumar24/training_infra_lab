@@ -112,6 +112,9 @@ def train(cfg: Config) -> int:
     # and the optimizer must hold the shards.
     net = wrap_model(model, cfg.parallel, dist, cfg.ddp_bucket_view, cfg.fsdp_reshard, cfg.fsdp_mp)
     sharded = cfg.parallel == "fsdp"
+    if cfg.compile:
+        # Compiles on first use, so the first steps are slow; the report skips them.
+        net = torch.compile(net)
     opt = make_optimizer(model, cfg, dist.device)
     preempt = Preemption(cfg.term_budget_s, cfg.usr1_budget_s).install()
 
