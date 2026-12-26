@@ -127,3 +127,41 @@ def test_a_session_runs_steps_of_different_rank_counts_and_resumes_after_a_stop(
     assert losses(tmp_path / "s/drill") == a  # killed at step 15, retried, resumed: same as n1
     attempts = [json.loads(x) for x in (tmp_path / "s/session.jsonl").read_text().splitlines()]
     assert [(r["name"], r["exit_code"]) for r in attempts if r["name"] == "drill"] == [("drill", 137), ("drill", 0)]
+
+
+def _gradcheck(toy_data, out, n=1, **over):
+    import os
+    import subprocess
+    import sys
+
+    from conftest import REPO
+
+    args = ["-m", "til.bench.gradcheck", "model=tiny", f"data_dir={toy_data}", "global_batch=16", f"out={out}"]
+    args += [f"{k}={v}" for k, v in over.items()]
+    cmd = [sys.executable, *args] if n == 1 else \
+        [sys.executable, str(REPO / "scripts/launch_local.py"), "-n", str(n), "--timeout", "120", "--grace", "1", "--", *args]
+    proc = subprocess.run(cmd, cwd=REPO, env={**os.environ, "OMP_NUM_THREADS": "1"}, capture_output=True,
+                          text=True, timeout=180, check=False)
+    _ok(proc)
+    return json.loads((out / "result.json").read_text())
+
+
+def test_the_ddp_gradient_equals_the_large_batch_gradient_and_three_things_break_it(toy_data, tmp_path):
+    ref = tmp_path / "ref"
+    _gradcheck(toy_data, ref, save_grad=True)
+    assert _gradcheck(toy_data, tmp_path / "again", compare=ref)["rel_l2_error"] == 0.0  # CPU repeats itself
+    assert _gradcheck(toy_data, tmp_path / "acc", accum=4, compare=ref)["rel_l2_error"] < 1e-5
+    two = _gradcheck(toy_data, tmp_path / "two", n=2, compare=ref)
+    assert two["rel_l2_error"] < 1e-5 and two["sequences_per_rank"] == [8.0, 8.0]
+    # break 1: unequal batch sizes per rank
+    uneq = _gradcheck(toy_data, tmp_path / "uneq", n=2, mode="unequal", compare=ref)
+    assert uneq["sequences_per_rank"] == [12.0, 4.0] and uneq["rel_l2_error"] > 1e-2
+    # break 2: a different number of counted tokens per rank
+    ref_tok = tmp_path / "ref_tok"
+    _gradcheck(toy_data, ref_tok, mode="tokens", save_grad=True)
+    tok = _gradcheck(toy_data, tmp_path / "tok", n=2, mode="tokens", compare=ref_tok)
+    assert tok["valid_tokens_per_rank"][0] != tok["valid_tokens_per_rank"][1] and tok["rel_l2_error"] > 1e-2
+    # break 3: dropout, a different random mask on every rank
+    ref_drop = tmp_path / "ref_drop"
+    _gradcheck(toy_data, ref_drop, dropout=0.2, save_grad=True)
+    assert _gradcheck(toy_data, tmp_path / "drop", n=2, dropout=0.2, compare=ref_drop)["rel_l2_error"] > 1e-2

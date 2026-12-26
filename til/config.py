@@ -43,6 +43,7 @@ class Config:
     # ---- distributed: "none" (plain module, even with one rank), "ddp" or "fsdp"
     parallel: str = "ddp"
     ddp_bucket_view: bool = False  # DDP gradient_as_bucket_view
+    ddp_sync: bool = True  # False: skip DDP's gradient all-reduce (timing experiments only; ranks drift apart)
     # ---- run bookkeeping
     out: str = "results/dev/run"
     seed: int = 1337

@@ -18,6 +18,7 @@ Files in the run directory ``<out>/``: ``config.json``, ``env.json``, ``trace.js
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -148,6 +149,9 @@ def train(cfg: Config) -> int:
         print(f"[train] {cfg.model} {model.param_counts()['total'] / 1e6:.1f}M params, world {dist.world}, "
               f"{dist.device}, {tokens_per_step} tokens/step, steps {step}..{cfg.max_steps}", flush=True)
 
+    # DDP exchanges gradients inside backward(). ``no_sync`` turns that off, which is how
+    # the cost of the exchange is measured (M2); the ranks then train separate models.
+    no_sync = net.no_sync if (cfg.parallel == "ddp" and not cfg.ddp_sync) else contextlib.nullcontext
     net.train()
     while step < cfg.max_steps:
         fault_point(f"step_{step}", dist.rank)
@@ -159,10 +163,11 @@ def train(cfg: Config) -> int:
                 else:
                     x, y = train_data.batch(cfg.seed, step, micro, cfg.accum, dist.rank, dist.world, cfg.batch_size)
                 x, y = x.to(dist.device, non_blocking=True), y.to(dist.device, non_blocking=True)
-            with timer.section("forward"), autocast(cfg, dist.device):
-                loss = net(x, y) / cfg.accum
-            with timer.section("backward"):
-                loss.backward()
+            with no_sync():
+                with timer.section("forward"), autocast(cfg, dist.device):
+                    loss = net(x, y) / cfg.accum
+                with timer.section("backward"):
+                    loss.backward()
             loss_sum += loss.detach()
         with timer.section("optim"):
             grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip or float("inf"))
