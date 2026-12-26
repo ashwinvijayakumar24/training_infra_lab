@@ -91,9 +91,24 @@ def all_reduce_sum(values: list[float], dist: Dist) -> list[float]:
     return t.tolist()
 
 
-def wrap_model(model: torch.nn.Module, parallel: str, dist: Dist, bucket_view: bool = False) -> torch.nn.Module:
+def wrap_model(model: torch.nn.Module, parallel: str, dist: Dist, bucket_view: bool = False,
+               fsdp_reshard: bool = True, fsdp_mp: bool = False) -> torch.nn.Module:
     """Returns the module to call in the training loop. ``model`` itself stays the
-    module to save and to evaluate parameter counts on."""
+    module to save and to evaluate parameter counts on.
+
+    ``ddp`` wraps the model: every rank keeps every weight, and gradients are averaged
+    across ranks during ``backward()``.
+
+    ``fsdp`` changes the model in place (FSDP2, ``fully_shard``). Each rank then stores
+    only 1/N of every weight, gradient and optimizer state. A group of weights is made
+    whole on every rank just before it is needed (an all-gather) and dropped again
+    afterwards; its gradient is averaged and cut back into shards in one collective (a
+    reduce-scatter). ``fully_shard`` is applied bottom-up: one group per transformer
+    block, then the root, which picks up what is left (the embeddings and the final
+    LayerNorm). So at most a block or two is whole at any moment, plus the root, which
+    stays whole for the whole forward pass because the root's forward encloses the
+    blocks. The optimizer must be created AFTER this call, so that it holds the shards.
+    """
     if parallel == "none":
         return model
     if parallel == "ddp":
@@ -101,7 +116,19 @@ def wrap_model(model: torch.nn.Module, parallel: str, dist: Dist, bucket_view: b
 
         ids = [dist.device.index] if dist.device.type == "cuda" else None
         return DistributedDataParallel(model, device_ids=ids, gradient_as_bucket_view=bucket_view)
-    raise ValueError(f"parallel={parallel!r} is not implemented yet")
+    if parallel == "fsdp":
+        from torch.distributed.device_mesh import init_device_mesh
+        from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
+
+        # Naming the device type matters on a Mac, where the default picks "mps" and fails.
+        mesh = init_device_mesh(dist.device.type, (dist.world,))
+        policy = MixedPrecisionPolicy(param_dtype=torch.bfloat16, reduce_dtype=torch.float32) if fsdp_mp \
+            else MixedPrecisionPolicy()
+        for block in model.blocks:
+            fully_shard(block, mesh=mesh, reshard_after_forward=fsdp_reshard, mp_policy=policy)
+        fully_shard(model, mesh=mesh, reshard_after_forward=fsdp_reshard, mp_policy=policy)
+        return model
+    raise ValueError(f"parallel={parallel!r} is not known")
 
 
 def shutdown(dist: Dist) -> None:

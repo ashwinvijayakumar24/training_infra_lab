@@ -1,0 +1,22 @@
+# M3 probe: does the FSDP2 path work on real GPUs at all? Two GPUs, about 5 minutes.
+#   TIL_JOB_NAME=til-m3p TIL_LAUNCH=direct TIL_OUT=results/m3/probe bash scripts/slurm/submit.sh h200 2 00:15:00 \
+#       til.bench.session configs/sessions/m3_probe.yaml
+# The 4-GPU jobs wait hours in the queue. A 2-GPU job starts sooner, so the new code is
+# tried here first and a bug does not waste the large allocation.
+out: results/m3/probe
+warm: ['data/tinystories/*.bin']
+common: [model=30m, batch_size=32, log_every=5, eval_every=0, ckpt_every_s=0, max_steps=60]
+steps:
+  - {name: ddp, ranks: 2, args: [parallel=ddp, ckpt_every=0]}
+  - {name: fsdp, ranks: 2, args: [parallel=fsdp, ckpt_every=30, eval_every=30]}
+  - {name: fsdp_no_reshard, ranks: 2, args: [parallel=fsdp, fsdp_reshard=false, ckpt_every=0]}
+  - {name: fsdp_mp, ranks: 2, args: [parallel=fsdp, fsdp_mp=true, ckpt_every=0]}
+  - name: fsdp_killed          # SIGKILL of rank 1 at step 45, then resume from step 30
+    ranks: 2
+    retries: 1
+    env: {TIL_FAULT: step_45@1, TIL_FAULT_ONCE: "{out}.fired"}
+    args: [parallel=fsdp, ckpt_every=30]
+  - {name: fsdp_gpt2, ranks: 2, args: [model=gpt2, batch_size=8, parallel=fsdp, ckpt_every=0, max_steps=30]}
+  - {name: ddp_nosync, ranks: 2, args: [parallel=ddp, ddp_sync=false, ckpt_every=0]}
+  - {name: grad_ref, ranks: 1, module: til.bench.gradcheck, args: [model=30m, save_grad=true]}
+  - {name: grad_ddp2, ranks: 2, module: til.bench.gradcheck, args: [model=30m, compare=results/m3/probe/grad_ref]}

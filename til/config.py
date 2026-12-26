@@ -44,6 +44,9 @@ class Config:
     parallel: str = "ddp"
     ddp_bucket_view: bool = False  # DDP gradient_as_bucket_view
     ddp_sync: bool = True  # False: skip DDP's gradient all-reduce (timing experiments only; ranks drift apart)
+    fsdp_reshard: bool = True  # FSDP2 reshard_after_forward: free whole weights between forward and backward
+    fsdp_mp: bool = False  # FSDP2 mixed-precision policy: all-gather weights as bfloat16, reduce gradients in float32
+    fused_adamw: bool = True  # AdamW's single-kernel GPU implementation
     # ---- run bookkeeping
     out: str = "results/dev/run"
     seed: int = 1337

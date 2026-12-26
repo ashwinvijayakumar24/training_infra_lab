@@ -33,6 +33,14 @@ for that reason.
 
 **Multiple ranks.** Rank 0 creates the temporary directory and writes the shared files;
 every rank writes its own RNG file; barriers keep the phases in order.
+
+**Sharded models (FSDP2).** No rank holds the whole model, so rank 0 cannot write it.
+PyTorch's distributed checkpoint (``torch.distributed.checkpoint``, "DCP") has every
+rank write its own shards into ``dcp/`` (one ``__<rank>_0.distcp`` file per rank and a
+``.metadata`` index). DCP has no atomic commit and no checksums of its own, so its files
+go inside the same temporary directory and are listed in the same manifest. On load, DCP
+fills the shards of whatever world size is loading, which is what lets a checkpoint
+saved on 4 ranks be read on 2.
 """
 from __future__ import annotations
 
@@ -106,7 +114,7 @@ def step_dir(root: Path, step: int) -> Path:
 
 
 def save_checkpoint(root: Path, step: int, dist: Dist, model: torch.nn.Module,
-                    opt: torch.optim.Optimizer, state: dict, keep: int = 2) -> float:
+                    opt: torch.optim.Optimizer, state: dict, keep: int = 2, sharded: bool = False) -> float:
     """Write ``<root>/step_<step>/`` atomically. Every rank must call this at the same
     step. Returns the seconds it took (on this rank)."""
     t0 = time.perf_counter()
@@ -120,17 +128,28 @@ def save_checkpoint(root: Path, step: int, dist: Dist, model: torch.nn.Module,
     barrier(dist)  # the directory exists before any other rank writes into it
 
     save_tensor_file(rng_state(), tmp / f"rng_rank{dist.rank}.pt")
-    if dist.main:
+    if sharded:
+        import torch.distributed.checkpoint as dcp
+
+        # a collective: every rank writes its own shards (fsynced by the writer)
+        dcp.save({"model": model.state_dict(), "optim": opt.state_dict()}, checkpoint_id=tmp / "dcp")
+        if dist.main:
+            fault_point("ckpt_after_model")
+    elif dist.main:
         save_tensor_file(model.state_dict(), tmp / "model.pt")
         fault_point("ckpt_after_model")
         save_tensor_file(opt.state_dict(), tmp / "optim.pt")
+    if dist.main:
         write_text(tmp / "state.json", json.dumps({**state, "step": step, "world": dist.world,
                                                    "saved_unix": time.time()}, default=str) + "\n")
     barrier(dist)  # every rank's files are written before the manifest lists them
 
     if dist.main:
         fault_point("ckpt_before_manifest")
-        files = {p.name: {"bytes": p.stat().st_size, "sha256": sha256_file(p)} for p in sorted(tmp.iterdir())}
+        files = {str(p.relative_to(tmp)): {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
+                 for p in sorted(tmp.rglob("*")) if p.is_file()}
+        for sub in (p for p in tmp.rglob("*") if p.is_dir()):
+            fsync_dir(sub)
         write_text(tmp / MANIFEST, json.dumps({"step": step, "files": files}, indent=1) + "\n")
         fsync_dir(tmp)
         fault_point("ckpt_before_rename")
@@ -189,11 +208,33 @@ def find_latest(root: Path) -> tuple[Path | None, list[dict]]:
     return None, rejected
 
 
-def load_checkpoint(ckpt: Path, dist: Dist, model: torch.nn.Module, opt: torch.optim.Optimizer) -> dict:
+def prime_optimizer(model: torch.nn.Module, opt: torch.optim.Optimizer) -> None:
+    """Make a new optimizer allocate its per-parameter state. DCP loads INTO the tensors
+    of the state dict it is handed, and a new optimizer's state dict has none, so without
+    this the running averages are silently not restored. One step on zero gradients
+    creates them; the weights and the state are then overwritten by the load."""
+    for p in model.parameters():
+        if p.requires_grad:
+            p.grad = torch.zeros_like(p)
+    opt.step()
+    opt.zero_grad(set_to_none=True)
+
+
+def load_checkpoint(ckpt: Path, dist: Dist, model: torch.nn.Module, opt: torch.optim.Optimizer,
+                    sharded: bool = False) -> dict:
     """Restore model, optimizer and this rank's RNG in place. Returns ``state.json``."""
     state = json.loads((ckpt / "state.json").read_text())
-    model.load_state_dict(torch.load(ckpt / "model.pt", map_location="cpu", weights_only=True))
-    opt.load_state_dict(torch.load(ckpt / "optim.pt", map_location="cpu", weights_only=True))
+    if sharded:
+        import torch.distributed.checkpoint as dcp
+
+        prime_optimizer(model, opt)
+        loaded = {"model": model.state_dict(), "optim": opt.state_dict()}
+        dcp.load(loaded, checkpoint_id=ckpt / "dcp")
+        model.load_state_dict(loaded["model"])
+        opt.load_state_dict(loaded["optim"])
+    else:
+        model.load_state_dict(torch.load(ckpt / "model.pt", map_location="cpu", weights_only=True))
+        opt.load_state_dict(torch.load(ckpt / "optim.pt", map_location="cpu", weights_only=True))
     rng_file = ckpt / f"rng_rank{dist.rank}.pt"
     state["rng_restored"] = state["world"] == dist.world and rng_file.exists()
     if state["rng_restored"]:  # a different world size has no matching per-rank streams

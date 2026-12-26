@@ -165,3 +165,37 @@ def test_the_ddp_gradient_equals_the_large_batch_gradient_and_three_things_break
     ref_drop = tmp_path / "ref_drop"
     _gradcheck(toy_data, ref_drop, dropout=0.2, save_grad=True)
     assert _gradcheck(toy_data, tmp_path / "drop", n=2, dropout=0.2, compare=ref_drop)["rel_l2_error"] > 1e-2
+
+
+def test_fsdp_matches_one_rank_and_resumes_exactly(run, tmp_path):
+    _ok(run(tmp_path / "one", n=1, batch_size=8, max_steps=30, ckpt_every=0))
+    _ok(run(tmp_path / "fsdp", n=2, parallel="fsdp", batch_size=4, max_steps=30, ckpt_every=10))
+    a, b = losses(tmp_path / "one"), losses(tmp_path / "fsdp")
+    for step in a:  # sharding changes where the numbers are kept, not what is computed
+        assert abs(a[step] - b[step]) < 1e-4 * abs(a[step]), (step, a[step], b[step])
+    step_dirs = sorted(p.name for p in (tmp_path / "fsdp" / "ckpt").iterdir())
+    assert step_dirs == ["step_00000010", "step_00000020"]
+    files = sorted(p.name for p in (tmp_path / "fsdp" / "ckpt" / "step_00000020" / "dcp").iterdir())
+    assert files == [".metadata", "__0_0.distcp", "__1_0.distcp"]  # one shard file per rank
+
+    env = {"TIL_FAULT": "step_25@1", "TIL_FAULT_ONCE": str(tmp_path / "fired")}
+    killed = run(tmp_path / "resumed", n=2, env=env, parallel="fsdp", batch_size=4, max_steps=30, ckpt_every=10)
+    assert killed.returncode != 0
+    _ok(run(tmp_path / "resumed", n=2, env=env, parallel="fsdp", batch_size=4, max_steps=30, ckpt_every=10))
+    assert losses(tmp_path / "resumed") == b  # bit-identical, so the optimizer state came back too
+
+
+def test_an_fsdp_checkpoint_saved_on_two_ranks_loads_on_one(run, tmp_path):
+    out = tmp_path / "run"
+    _ok(run(out, n=2, parallel="fsdp", batch_size=4, max_steps=20, ckpt_every=10))
+    straight = losses(out)
+    (out / "DONE").unlink()
+    for name in ("trace.jsonl",):  # replay steps 11..20 from the step-10 checkpoint on ONE rank
+        (out / name).write_text("".join(line + "\n" for line in (out / name).read_text().splitlines()[:10]))
+    import shutil
+
+    shutil.rmtree(out / "ckpt" / "step_00000020", ignore_errors=True)
+    _ok(run(out, n=1, parallel="fsdp", batch_size=8, max_steps=20, ckpt_every=0))
+    again = losses(out)
+    for step in range(11, 21):  # same global batch, different split: equal up to rounding
+        assert abs(again[step] - straight[step]) < 1e-4 * abs(straight[step]), (step, again[step], straight[step])

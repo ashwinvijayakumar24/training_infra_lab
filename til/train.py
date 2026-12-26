@@ -55,7 +55,7 @@ def make_optimizer(model: torch.nn.Module, cfg: Config, device: torch.device) ->
     decay = [p for p in model.parameters() if p.requires_grad and p.dim() >= 2]
     no_decay = [p for p in model.parameters() if p.requires_grad and p.dim() < 2]
     groups = [{"params": decay, "weight_decay": cfg.weight_decay}, {"params": no_decay, "weight_decay": 0.0}]
-    return torch.optim.AdamW(groups, lr=cfg.lr, betas=(cfg.beta1, cfg.beta2), fused=device.type == "cuda")
+    return torch.optim.AdamW(groups, lr=cfg.lr, betas=(cfg.beta1, cfg.beta2), fused=cfg.fused_adamw and device.type == "cuda")
 
 
 def autocast(cfg: Config, device: torch.device):
@@ -108,6 +108,10 @@ def train(cfg: Config) -> int:
     torch.manual_seed(cfg.seed)  # the same initial weights on every rank
     model = build_model(cfg.model, cfg.dropout, manual_attn=cfg.deterministic).to(dist.device)
     torch.manual_seed(cfg.seed + 1 + dist.rank)  # then a different random stream per rank (dropout)
+    # Wrap before building the optimizer: FSDP replaces each weight by this rank's shard,
+    # and the optimizer must hold the shards.
+    net = wrap_model(model, cfg.parallel, dist, cfg.ddp_bucket_view, cfg.fsdp_reshard, cfg.fsdp_mp)
+    sharded = cfg.parallel == "fsdp"
     opt = make_optimizer(model, cfg, dist.device)
     preempt = Preemption(cfg.term_budget_s, cfg.usr1_budget_s).install()
 
@@ -115,7 +119,7 @@ def train(cfg: Config) -> int:
     step, train_s, resumed = 0, 0.0, None
     latest, rejected = ckpt.find_latest(out / "ckpt") if cfg.resume else (None, [])
     if latest is not None:
-        state = ckpt.load_checkpoint(latest, dist, model, opt)
+        state = ckpt.load_checkpoint(latest, dist, model, opt, sharded)
         step, train_s = int(state["step"]), float(state.get("train_s", 0.0))
         if dist.main:
             reason = check_guard(out, step, cfg.max_restarts, cfg.max_no_progress)
@@ -131,7 +135,6 @@ def train(cfg: Config) -> int:
         (out / "env.json").write_text(json.dumps({**env_info(dist), "params": model.param_counts(),
                                                   "resumed_from_step": step}, indent=1) + "\n")
 
-    net = wrap_model(model, cfg.parallel, dist, cfg.ddp_bucket_view)
     train_data = TokenData(cfg.data_dir, "train", seq_len)
     val_data = TokenData(cfg.data_dir, "val", seq_len) if cfg.eval_every else None
     slow = None
@@ -175,6 +178,8 @@ def train(cfg: Config) -> int:
             for group in opt.param_groups:
                 group["lr"] = lr
             opt.step()
+            # weights + gradients + optimizer state, before the gradients are freed
+            state_bytes = torch.cuda.memory_allocated(dist.device) if dist.device.type == "cuda" else 0
             opt.zero_grad(set_to_none=True)
         with timer.section("agree"):
             # one collective: the global mean loss, and whether any rank was told to stop
@@ -192,6 +197,8 @@ def train(cfg: Config) -> int:
                    "train_s": train_s, "wall_unix": time.time()}
             if dist.device.type == "cuda":
                 rec["gpu_peak_gb"] = torch.cuda.max_memory_allocated(dist.device) / 1e9
+                rec["gpu_peak_reserved_gb"] = torch.cuda.max_memory_reserved(dist.device) / 1e9
+                rec["gpu_state_gb"] = state_bytes / 1e9
             append_jsonl(out / "trace.jsonl", rec)
             print(f"[train] step {step} loss {loss_g:.4f} lr {lr:.2e} {rec['tokens_per_s']:.0f} tok/s", flush=True)
         if step % cfg.log_every == 0:
@@ -216,16 +223,19 @@ def train(cfg: Config) -> int:
                 print(f"[train] stop agreed at step {step}; saving: {can_save}", flush=True)
             if can_save and step < cfg.max_steps:
                 ckpt.save_checkpoint(out / "ckpt", step, dist, model, opt,
-                                     {"train_s": train_s, "config": cfg.to_dict()}, cfg.ckpt_keep)
+                                     {"train_s": train_s, "config": cfg.to_dict()}, cfg.ckpt_keep, sharded)
             if step < cfg.max_steps:
                 exit_code = EXIT_REQUEUE
                 break
         if due and step < cfg.max_steps:
             last_save_s = ckpt.save_checkpoint(out / "ckpt", step, dist, model, opt,
-                                               {"train_s": train_s, "config": cfg.to_dict()}, cfg.ckpt_keep)
+                                               {"train_s": train_s, "config": cfg.to_dict()}, cfg.ckpt_keep, sharded)
             last_ckpt_s = train_s
             if dist.main:
-                append_jsonl(out / "ckpt.jsonl", {"step": step, "seconds": last_save_s})
+                saved = ckpt.step_dir(out / "ckpt", step)
+                size = sum(f.stat().st_size for f in saved.rglob("*") if f.is_file())
+                append_jsonl(out / "ckpt.jsonl", {"step": step, "seconds": last_save_s, "bytes": size,
+                                                  "files": sum(1 for f in saved.rglob("*") if f.is_file())})
             timer.end_step()  # checkpoint time is reported separately, not as step time
 
     if dist.main and exit_code == 0:
