@@ -31,6 +31,10 @@ Behaviour:
   checkpoint and exit with 75; the session then exits with 75 so the job script resubmits.
 - A step that fails with a real error is recorded and the session moves on, so one bad
   configuration does not waste the allocation. The session's exit code is then 1.
+- Drill options per step: ``kill_on_bad_exit: false`` (srun leaves survivors running),
+  ``launcher: torchrun``, ``timeout: <seconds>`` (stop a step that hangs), ``out:
+  <other step's name>`` (run in that step's directory, to resume it), and ``expect:``
+  ``fail``, ``hang`` or ``requeue`` when the step is not meant to exit 0 first time.
 - ``<out>/session.jsonl`` gets one line per step attempt: name, ranks, exit code, seconds,
   and each GPU's temperature, power and clock speed before and after.
 - ``warm: [glob, ...]`` in the plan reads those files once before the first step.
@@ -53,14 +57,46 @@ import yaml
 EXIT_REQUEUE = 75
 
 
-def step_command(ranks: int, module: str, args: list[str]) -> list[str]:
+def step_command(ranks: int, module: str, args: list[str], kill_on_bad_exit: bool = True,
+                 launcher: str = "srun") -> list[str]:
     py = [sys.executable, "-m", module, *args]
+    if launcher == "torchrun":
+        # PyTorch's own launcher: starts the ranks itself and sets RANK and WORLD_SIZE
+        return [sys.executable, "-m", "torch.distributed.run", f"--nproc-per-node={ranks}", "-m", module, *args]
     if os.environ.get("SLURM_JOB_ID"):
         # every rank sees all the job's GPUs and uses the one matching its rank (F0.16)
         return ["srun", f"--ntasks={ranks}", "--overlap",
                 f"--cpus-per-task={os.environ.get('SLURM_CPUS_PER_TASK', '4')}",
-                f"--kill-on-bad-exit={os.environ.get('TIL_KILL_ON_BAD_EXIT', '1')}", "--label", *py]
-    return [sys.executable, "scripts/launch_local.py", "-n", str(ranks), "--", *py[1:]]
+                f"--kill-on-bad-exit={int(kill_on_bad_exit)}", "--label", *py]
+    extra = [] if kill_on_bad_exit else ["--no-kill-on-bad-exit"]
+    return [sys.executable, "scripts/launch_local.py", "-n", str(ranks), "--grace", "2", *extra, "--", *py[1:]]
+
+
+def kill_leftovers(step_out: Path) -> None:
+    """Kill any process still running for this step. A rank blocked in a collective
+    ignores SIGTERM, and torchrun starts its workers in their own sessions, so a step that
+    was stopped can leave a rank behind holding a GPU. Every rank's command line ends in
+    ``out=<the step's directory>``, which identifies them exactly."""
+    subprocess.run(["pkill", "-KILL", "-f", f"out={step_out}( |$)"], check=False)
+
+
+def stop_step(proc: subprocess.Popen) -> None:
+    """End a step that outlived its ``timeout`` (a deliberate hang). SIGTERM first, then
+    SIGKILL, then cancel whatever Slurm step is still running in this job: killing
+    ``srun`` does not always take the ranks with it."""
+    proc.send_signal(signal.SIGTERM)
+    try:
+        proc.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+    job = os.environ.get("SLURM_JOB_ID")
+    if job:
+        res = subprocess.run(["squeue", "-s", "-j", job, "-h", "-o", "%i"], capture_output=True, text=True, check=False)
+        for step_id in res.stdout.split():
+            if step_id.rsplit(".", 1)[-1].isdigit():  # numbered steps only, never the batch step
+                subprocess.run(["scancel", "--signal=KILL", step_id], check=False)
+        time.sleep(5)
 
 
 GPU_QUERIES = ("index,temperature.gpu,power.draw,utilization.gpu,memory.used,pstate",
@@ -122,38 +158,60 @@ def main() -> int:
     failed = 0
     for step in plan["steps"]:
         name, ranks = step["name"], int(step.get("ranks", 1))
-        step_out = out / name
-        if (step_out / "DONE").exists():
+        step_out = out / step.get("out", name)
+        expect = step.get("expect", "ok")
+        done_marker = step_out / "DONE" if "out" not in step and expect == "ok" else out / f"{name}.done"
+        if done_marker.exists():
             print(f"[session] {name}: already done, skipping", flush=True)
             continue
         if stop["signal"]:
             break
         args = [*plan.get("common", []), *step.get("args", []), f"out={step_out}"]
-        cmd = step_command(ranks, step.get("module", "til.train"), args)
+        cmd = step_command(ranks, step.get("module", "til.train"), args,
+                           bool(step.get("kill_on_bad_exit", True)), step.get("launcher", "srun"))
+        limit = step.get("timeout")
         env = {**os.environ, **{k: str(v).replace("{out}", str(step_out)) for k, v in step.get("env", {}).items()}}
         for attempt in range(1 + int(step.get("retries", 0))):
             print(f"[session] {name} (attempt {attempt + 1}): {' '.join(cmd)}", flush=True)
             gpu_before = gpu_snapshot()
             t0 = time.time()
             current["proc"] = subprocess.Popen(cmd, env=env)
+            timed_out = False
             while True:  # wait() is interrupted by signals; the handler forwards them
                 try:
-                    rc = current["proc"].wait()
+                    rc = current["proc"].wait(timeout=max(0.1, limit - (time.time() - t0)) if limit else None)
                     break
                 except InterruptedError:
                     continue
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                    print(f"[session] {name}: still running after {limit} s, stopping it", flush=True)
+                    stop_step(current["proc"])
+                    rc = current["proc"].returncode
+                    break
+            if timed_out or step.get("launcher") == "torchrun" or not step.get("kill_on_bad_exit", True):
+                kill_leftovers(step_out)
             rec = {"name": name, "ranks": ranks, "attempt": attempt + 1, "exit_code": rc,
                    "seconds": round(time.time() - t0, 1), "time_unix": time.time(),
                    "job_id": os.environ.get("SLURM_JOB_ID"), "signal": stop["signal"],
+                   "expect": expect, "timed_out": timed_out,
                    "gpu_before": gpu_before, "gpu_after": gpu_snapshot()}
             with open(out / "session.jsonl", "a") as f:
                 f.write(json.dumps(rec) + "\n")
             print(f"[session] {name}: exit {rc} after {rec['seconds']} s", flush=True)
-            if rc in (0, EXIT_REQUEUE) or stop["signal"]:
+            if stop["signal"] or rc == 0 or (rc == EXIT_REQUEUE and expect != "requeue"):
                 break
-        if rc == EXIT_REQUEUE or stop["signal"]:
+        if stop["signal"] or (rc == EXIT_REQUEUE and expect != "requeue"):
             return EXIT_REQUEUE
-        if rc != 0:
+        # expect: fail  -> the step is meant to die (a kill drill with no retry)
+        # expect: hang  -> the step is meant to outlive its timeout
+        # expect: requeue -> the step stops itself with exit 75 and the retry resumes it
+        good = {"ok": rc == 0, "requeue": rc == 0, "fail": rc != 0 and not timed_out, "hang": timed_out}[expect]
+        if good:
+            done_marker.parent.mkdir(parents=True, exist_ok=True)
+            if not done_marker.exists():
+                done_marker.write_text(f"{time.time()}\n")
+        else:
             failed += 1
     if stop["signal"]:
         return EXIT_REQUEUE

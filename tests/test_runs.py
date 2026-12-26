@@ -199,3 +199,48 @@ def test_an_fsdp_checkpoint_saved_on_two_ranks_loads_on_one(run, tmp_path):
     again = losses(out)
     for step in range(11, 21):  # same global batch, different split: equal up to rounding
         assert abs(again[step] - straight[step]) < 1e-4 * abs(straight[step]), (step, again[step], straight[step])
+
+
+def test_session_drill_options_expected_failure_hang_requeue_and_shared_directory(toy_data, tmp_path):
+    train = f"[model=tiny, batch_size=4, data_dir={toy_data}, log_every=1, eval_every=0, ckpt_every_s=0, parallel=ddp, " \
+            "precision=fp32, warmup_steps=5, {}]"
+    plan = tmp_path / "plan.yaml"
+    out = tmp_path / "out"
+    plan.write_text(f"""
+out: {out}
+steps:
+  - name: hang
+    ranks: 2
+    kill_on_bad_exit: false
+    timeout: 8
+    expect: hang
+    env: {{TIL_FAULT: "step_10@1"}}
+    args: {train.format("max_steps=100000, ckpt_every=0")}
+  - name: stop
+    ranks: 2
+    retries: 1
+    expect: requeue
+    env: {{TIL_SIGNAL: "SIGUSR1:step_20@1"}}
+    args: {train.format("max_steps=40, ckpt_every=0")}
+  - name: run
+    ranks: 2
+    expect: fail
+    env: {{TIL_FAULT: "step_35@0"}}
+    args: {train.format("max_steps=50, ckpt_every=15")}
+  - {{name: flip, ranks: 1, module: til.bench.drilltool, args: [action=flip, target={out}/run]}}
+  - name: resume
+    ranks: 2
+    out: run
+    args: {train.format("max_steps=50, ckpt_every=15")}
+""")
+    proc = _session(plan, timeout=300)
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
+    recs = [json.loads(line) for line in (out / "session.jsonl").read_text().splitlines()]
+    by_name = {r["name"]: r for r in recs}
+    assert by_name["hang"]["timed_out"] and by_name["run"]["exit_code"] != 0
+    assert [r["exit_code"] for r in recs if r["name"] == "stop"] == [EXIT_REQUEUE, 0]
+    flipped = json.loads((out / "flip" / "result.json").read_text())
+    assert flipped["find_latest"] == "step_00000015" and flipped["rejected"][0]["checkpoint"] == "step_00000030"
+    resume = json.loads((out / "run" / "resumes.jsonl").read_text().splitlines()[0])
+    assert resume["step"] == 15 and resume["rejected"][0]["reason"].endswith("fails its checksum")
+    assert sorted(losses(out / "run")) == list(range(1, 51))
