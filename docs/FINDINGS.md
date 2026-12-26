@@ -345,3 +345,72 @@ tokens (1.2 passes over TinyStories), 22 min 33 s of training.
 
 **F1.8 Mishap: the session was sized too generously.** The plan estimated 75 minutes and
 asked for 2 hours; it took 30 minutes. A shorter request might have started sooner.
+
+## 2026-12-25 (night): M1 follow-up, is a GPU run repeatable? (job 17664831)
+
+1 x H200, waited 14 min 7 s, ran 4 min 44 s. Plan: `configs/sessions/m1b.yaml`. Files:
+`results/m1/h200_repeat/`. Every run is 200 steps of the 30M model from the same seed.
+
+**F1.9 Two identical GPU runs do not agree, and "deterministic" mode did not fix it.**
+
+| Pair | First step that differs | Loss at step 200 |
+|---|---|---|
+| Two straight runs, default settings | 3 | 3.5910 and 3.5848 |
+| Two straight runs, `deterministic=true` | 12 | 3.5957 and 3.5842 |
+| Straight against killed-and-resumed, `deterministic=true` | 2 | 3.5974 and 3.5946 |
+
+- The first row settles F1.6: with default settings the same code, seed and GPU give
+  different numbers from step 3. The mismatch in the kill drill came from the GPU
+  arithmetic and says nothing about the checkpoint, in either direction.
+- The second row is the surprise. `torch.use_deterministic_algorithms(True,
+  warn_only=True)` did not make the runs repeat. The job log has the reason, printed
+  once per run: "cuDNN Attention defaults to a non-deterministic algorithm", raised from
+  the backward pass of `F.scaled_dot_product_attention`. With `warn_only=True` PyTorch
+  prints that warning and carries on using the non-repeatable routine.
+- Why a GPU routine can be non-repeatable at all: when many values are added into the
+  same place in parallel, the order of the additions can change from run to run, and
+  floating-point addition gives slightly different results in a different order. The
+  difference starts at one part in ten million and training amplifies it.
+- Mistake in the code: `warn_only=True` was chosen so a run would not crash, and it hid
+  the problem. Only the log showed it.
+
+Fix: `deterministic=true` now also switches the model to an attention written out with
+matrix multiply and softmax (`til/model.py`), which a unit test shows computes the same
+function as the fused routine. Rerun submitted as job 17665604
+(`configs/sessions/m1c.yaml`). P1.6 stays unresolved on a GPU until that returns.
+
+**F1.10 The cold-cache explanation in F1.2 is confirmed.** Two independent signs:
+
+- `timing_none_warm` (400 steps, run last in this job) had 0.7 ms of data time up to step
+  200 and 10 to 22 ms from step 250 on. Every earlier run in this job was 200 steps from
+  the same seed, and sampling is a function of (seed, step), so steps 1 to 200 re-read
+  places in the file that were already in memory and steps 201 on touched new ones.
+- The 20,000-step run in job 17660206 shows the same edge: 0.55 ms up to step 400 (the
+  timing runs before it were 400 steps long), 5.9 ms at step 450, falling back under
+  1 ms as the whole file was read in.
+
+So "warm" in F1.3 means "these exact parts of the file have been read on this node". The
+`sync` run's 0.6 ms was fast only because the `none` run before it had read the same
+positions. A fresh node pays 10 to 90 ms per step until the file is in memory, which for
+this 1.1 GB dataset takes a few thousand steps. For M2 this matters: scaling runs must
+either read the dataset once first or discard the cold steps, or the first run on a node
+looks slow for a reason that has nothing to do with GPU count.
+
+**F1.11 Unexplained: this node's GPU ran slower, and got slower during the job.** Same
+code and GPU model as job 17660206, different node (`atl1-1-02-014-9-0` against
+`atl1-1-02-012-2-0`).
+
+| Run (in order) | Forward | Backward |
+|---|---|---|
+| Job 17660206, `timing_sync` | 26.4 ms | 39.3 ms |
+| `repeat_a` | 28.4 ms | 47.6 ms |
+| `repeat_b` (identical to `repeat_a`) | 42.9 ms | 67.0 ms |
+| `det_a` | 47.7 ms | 77.4 ms |
+| `det_straight` | 49.0 ms | 88.2 ms |
+
+`repeat_a` and `repeat_b` are the same command and differ by 40%. I do not know the
+cause; candidates are the GPU lowering its clock under heat or a power cap, or load from
+other jobs on the same node. Because of this the cost of deterministic mode cannot be
+read from this job. Consequence for M2: every scaling comparison must come from one
+allocation on one node, and each run should record GPU temperature, power and clock
+speed so a slow GPU can be recognised.
