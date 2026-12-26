@@ -105,7 +105,7 @@ def train(cfg: Config) -> int:
         torch.use_deterministic_algorithms(True, warn_only=True)
         torch.backends.cudnn.benchmark = False
     torch.manual_seed(cfg.seed)  # the same initial weights on every rank
-    model = build_model(cfg.model, cfg.dropout).to(dist.device)
+    model = build_model(cfg.model, cfg.dropout, manual_attn=cfg.deterministic).to(dist.device)
     torch.manual_seed(cfg.seed + 1 + dist.rank)  # then a different random stream per rank (dropout)
     opt = make_optimizer(model, cfg, dist.device)
     preempt = Preemption(cfg.term_budget_s, cfg.usr1_budget_s).install()

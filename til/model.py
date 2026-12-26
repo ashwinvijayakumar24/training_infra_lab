@@ -6,6 +6,7 @@ embedding, as in GPT-2, so the parameter counts match the published ones (124M, 
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import torch
@@ -37,6 +38,7 @@ class Block(nn.Module):
         super().__init__()
         d = size.d_model
         self.n_head = size.n_head
+        self.manual_attn = False  # set by build_model(manual_attn=True)
         self.dropout = dropout
         self.ln1 = nn.LayerNorm(d)
         self.qkv = nn.Linear(d, 3 * d)
@@ -48,8 +50,16 @@ class Block(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         b, t, d = x.shape
         q, k, v = self.qkv(self.ln1(x)).view(b, t, 3, self.n_head, d // self.n_head).permute(2, 0, 3, 1, 4)
-        a = F.scaled_dot_product_attention(q, k, v, is_causal=True,
-                                           dropout_p=self.dropout if self.training else 0.0)
+        if self.manual_attn:
+            # Written out with matmul and softmax. Slower, but every operation here is
+            # repeatable on a GPU; the fused routine below is not (docs/FINDINGS.md F1.9).
+            w = (q @ k.transpose(-2, -1)) / math.sqrt(q.shape[-1])
+            mask = torch.ones(t, t, dtype=torch.bool, device=x.device).triu(1)
+            w = F.softmax(w.masked_fill(mask, float("-inf")), dim=-1)
+            a = F.dropout(w, self.dropout, self.training) @ v
+        else:
+            a = F.scaled_dot_product_attention(q, k, v, is_causal=True,
+                                               dropout_p=self.dropout if self.training else 0.0)
         a = self.attn_out(a.transpose(1, 2).reshape(b, t, d))
         x = x + F.dropout(a, self.dropout, self.training)
         m = self.mlp_out(F.gelu(self.mlp_in(self.ln2(x)), approximate="tanh"))
@@ -97,5 +107,9 @@ class GPT(nn.Module):
         return {"total": total, "block": block, "root": total - block * len(self.blocks)}
 
 
-def build_model(name: str, dropout: float = 0.0) -> GPT:
-    return GPT(MODEL_SIZES[name], dropout)
+def build_model(name: str, dropout: float = 0.0, manual_attn: bool = False) -> GPT:
+    model = GPT(MODEL_SIZES[name], dropout)
+    for module in model.modules():
+        if isinstance(module, Block):
+            module.manual_attn = manual_attn
+    return model

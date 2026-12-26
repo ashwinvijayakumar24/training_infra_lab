@@ -90,3 +90,13 @@ def test_save_then_load_restores_weights_optimizer_and_rng(tmp_path):
     assert state["step"] == 10 and state["rng_restored"]
     assert all(torch.equal(a, b) for a, b in zip(model.state_dict().values(), other.state_dict().values()))
     assert torch.equal(torch.rand(3), expected)
+
+
+def test_manual_attention_matches_fused():
+    """The written-out attention used in deterministic mode computes the same function."""
+    torch.manual_seed(0)
+    fused = build_model("tiny")
+    manual = build_model("tiny", manual_attn=True)
+    manual.load_state_dict(fused.state_dict())
+    idx = torch.randint(0, MODEL_SIZES["tiny"].vocab, (3, 32))
+    assert torch.allclose(fused(idx), manual(idx), atol=1e-5)

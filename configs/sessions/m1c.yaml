@@ -1,0 +1,20 @@
+# M1 follow-up 2: exact resume on a GPU with a fully repeatable model. One GPU, about
+# 4 minutes. Submit with:
+#   TIL_LAUNCH=direct TIL_OUT=results/m1/h200_exact bash scripts/slurm/submit.sh h200 1 00:20:00 \
+#       til.bench.session configs/sessions/m1c.yaml
+# Why: in job 17664831 `deterministic=true` still did not repeat, because the fused
+# attention routine is not repeatable and PyTorch only warns (docs/FINDINGS.md F1.9).
+# `deterministic=true` now also switches the model to a written-out attention.
+out: results/m1/h200_exact
+common: [model=30m, parallel=none, batch_size=64, max_steps=200, log_every=1, eval_every=0, ckpt_every_s=0, deterministic=true]
+steps:
+  - {name: det_a, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [ckpt_every=0]}
+  - {name: det_b, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [ckpt_every=0]}
+  - {name: det_straight, ranks: 1, env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8"}, args: [ckpt_every=100]}
+  - name: det_killed
+    ranks: 1
+    retries: 1
+    env: {CUBLAS_WORKSPACE_CONFIG: ":4096:8", TIL_FAULT: step_150, TIL_FAULT_ONCE: "{out}.fired"}
+    args: [ckpt_every=100]
+  # the default (fused attention) model once more on this node, as a speed reference
+  - {name: fused_ref, ranks: 1, args: [deterministic=false, ckpt_every=0]}

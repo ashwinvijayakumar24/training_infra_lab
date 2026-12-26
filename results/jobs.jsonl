@@ -14,3 +14,4 @@
 {"job_id": "17658938", "submit_unix": 1798236082, "gpu": "l40s", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/l40s_x2 max_steps=200"}
 {"job_id": "17658939", "submit_unix": 1798236083, "gpu": "a100", "ngpus": 2, "time": "00:15:00", "args": "til.bench.smoke out=results/m0/queue_probe/a100_x2 max_steps=200"}
 {"job_id": "17660206", "submit_unix": 1798239042, "gpu": "h200", "ngpus": 1, "time": "02:00:00", "args": "til.bench.session configs/sessions/m1.yaml"}
+{"job_id": "17664831", "submit_unix": 1798247078, "gpu": "h200", "ngpus": 1, "time": "00:30:00", "args": "til.bench.session configs/sessions/m1b.yaml"}
