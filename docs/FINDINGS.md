@@ -414,3 +414,48 @@ other jobs on the same node. Because of this the cost of deterministic mode cann
 read from this job. Consequence for M2: every scaling comparison must come from one
 allocation on one node, and each run should record GPU temperature, power and clock
 speed so a slow GPU can be recognised.
+
+**F1.12 With a fully repeatable model, resume is exact on a GPU (P1.6 holds, job
+17665604).** 1 x H200, waited 6 min 1 s, ran 2 min 28 s. Plan:
+`configs/sessions/m1c.yaml`. Files: `results/m1/h200_exact/`. `deterministic=true` with
+the written-out attention; the log has no non-determinism warning.
+
+| Pair | Steps that differ, of 200 | Loss at step 200 |
+|---|---|---|
+| Two straight runs | 0 | 3.599705219268799, both |
+| Straight against killed at 150 and resumed from 100 | 0 | 3.599705219268799, both |
+
+Loss and gradient norm are equal to the last bit at every one of the 200 steps. The
+resumed run lost 50 steps and 12.6 s. So the checkpoint (weights, optimizer state,
+random-number state, step counter) restores everything the run depends on, and the
+step-indexed sampling replays the same batches. P1.6 as written ("bit for bit on one
+GPU") is true only with the repeatable model; with default settings it is false, and
+nothing about a checkpoint can make it true (F1.9).
+
+What repeatability costs, measured on the same node in the same job:
+
+| | Default (fused attention) | Repeatable |
+|---|---|---|
+| Step time | 69.6 ms | 92.2 ms |
+| Tokens per second | 470,707 | 355,251 |
+| Peak GPU memory | 23.0 GB | 26.6 GB |
+
+32% more time and 16% more memory, most of it from the written-out attention, which
+builds the full 512 x 512 attention matrix that the fused routine avoids. Decision:
+deterministic mode is for drills that compare runs bit for bit; scaling runs use the
+default. This node was `atl1-1-02-012-2-0`, the same one as job 17660206, and the
+default model's step time matches that job (69.6 against 67.9 ms), unlike the slow node
+in F1.11.
+
+**M1 is closed** with tag `m1-single-gpu`.
+
+| Prediction | Result |
+|---|---|
+| P1.1 unsynchronised timing blames the loss read | Holds (F1.1) |
+| P1.2 shard loading under 2% of a step | Holds once the file is in memory (F1.3, F1.10) |
+| P1.3 tokenising in the loader: over 30% at 0 workers; linear then flat | First half holds; flat from 1 worker (F1.4) |
+| P1.4 accumulation matches one batch to 1e-5 | Holds, 5.5e-7 (F1.5) |
+| P1.5 validation loss below 1.6 within 2 GPU-hours | Holds, in 205 s; too loose to be a test (F1.7) |
+| P1.6 kill and resume is bit-exact on a GPU | Fails by default, holds with a repeatable model (F1.6, F1.9, F1.12) |
+
+GPU time used by M1: about 37 minutes of one H200 across three jobs.

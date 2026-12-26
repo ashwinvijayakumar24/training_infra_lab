@@ -1,0 +1,6 @@
+{"name": "det_a", "ranks": 1, "attempt": 1, "exit_code": 0, "seconds": 29.0, "time_unix": 1798248713.9893062, "job_id": "17665604", "signal": null}
+{"name": "det_b", "ranks": 1, "attempt": 1, "exit_code": 0, "seconds": 26.6, "time_unix": 1798248740.6348395, "job_id": "17665604", "signal": null}
+{"name": "det_straight", "ranks": 1, "attempt": 1, "exit_code": 0, "seconds": 27.8, "time_unix": 1798248768.4092839, "job_id": "17665604", "signal": null}
+{"name": "det_killed", "ranks": 1, "attempt": 1, "exit_code": 137, "seconds": 23.8, "time_unix": 1798248792.2357657, "job_id": "17665604", "signal": null}
+{"name": "det_killed", "ranks": 1, "attempt": 2, "exit_code": 0, "seconds": 16.9, "time_unix": 1798248809.1213481, "job_id": "17665604", "signal": null}
+{"name": "fused_ref", "ranks": 1, "attempt": 1, "exit_code": 0, "seconds": 21.7, "time_unix": 1798248830.8566792, "job_id": "17665604", "signal": null}
