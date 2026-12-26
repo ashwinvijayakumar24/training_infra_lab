@@ -459,3 +459,48 @@ in F1.11.
 | P1.6 kill and resume is bit-exact on a GPU | Fails by default, holds with a repeatable model (F1.6, F1.9, F1.12) |
 
 GPU time used by M1: about 37 minutes of one H200 across three jobs.
+
+## 2026-12-26: building M2, M3 and M4 while the queue is slow
+
+**F2.0 Queue: the M2 job has waited over five hours.** Job 17665936 (4 x H200, 2-hour
+limit) was submitted at 20:41 on 2026-12-25 and was still pending at 01:45. The earlier
+4-GPU job that started after 88 minutes (F0.22) had a 20-minute limit. A short job can be
+fitted into a gap before a larger job's reserved start; a 2-hour job cannot. Since queue
+time now dominates, the code for M3 and M4 was written and rehearsed on the Mac's CPU
+during the wait, and their jobs were queued at once (17673085 FSDP2 probe on 2 GPUs,
+17673487 drills on 2 GPUs, 17673489 FSDP2 on 4 GPUs).
+
+**F3.0 Three things learned while building the FSDP2 path on two CPU processes.**
+
+- *The default device mesh fails on a Mac.* `fully_shard` without a `mesh` argument
+  builds one for the "best" device, picks Apple's `mps`, and raises
+  `AttributeError: module 'torch.mps' has no attribute 'is_initialized'`. Passing
+  `init_device_mesh("cpu" or "cuda", (world,))` explicitly avoids it.
+- *A distributed-checkpoint load silently skips the optimizer state of a new optimizer.*
+  DCP (`torch.distributed.checkpoint`) loads into the tensors of the state dict it is
+  given. A newly built AdamW has no per-parameter state yet, so its state dict has
+  nothing to load into, and `dcp.load` returns without error having restored none of
+  the running averages. Measured in a probe: 0 optimizer state entries before the load
+  and 0 after. The model weights load correctly, so the run continues with a plausible
+  loss and a reset optimizer. Fix (`checkpoint.prime_optimizer`): take one optimizer
+  step on zero gradients first, which allocates the state, then load over it. The test
+  that proves it is a bit-identical loss curve after a kill and resume
+  (`test_fsdp_matches_one_rank_and_resumes_exactly`); a reset optimizer would not pass.
+- *What worked without changes:* fused AdamW on sharded parameters,
+  `clip_grad_norm_` (it returns the global norm), and loading a checkpoint saved on two
+  ranks into one rank.
+
+**F4.0 CPU rehearsal of the five drills (tiny model, two processes).** All behaved as
+predicted: with `--kill-on-bad-exit` off the survivor hung until the 15 s limit; with it
+the step ended in 3.7 s; torchrun sent SIGTERM to the survivor at once and the survivor,
+blocked in a collective, ignored it; USR1 and TERM to one rank stopped both at the same
+step with exit 75 and the resumed curve was bit-identical to an uninterrupted one; a
+kill at each of five points inside a checkpoint write left `step_00000020` valid, with
+`step_00000040.tmp` on disk and never read, for the four points before the rename; one
+flipped bit in a DCP shard file was rejected ("dcp/__1_0.distcp fails its checksum") and
+the older checkpoint was used; kill-and-resume was bit-identical for DDP and FSDP2.
+
+Mishap found by the rehearsal: the hung survivor outlived its drill step, and a test
+then waited forever on a pipe the orphan still held. The session now kills every
+process whose command line names the step's output directory after a step that was
+timed out, used torchrun, or ran without `--kill-on-bad-exit`.
