@@ -1,0 +1,37 @@
+{
+ "model": "gpt2",
+ "data_dir": "data/tinystories",
+ "global_batch": 64,
+ "precision": "fp32",
+ "dropout": 0.0,
+ "mode": "equal",
+ "accum": 1,
+ "seed": 1337,
+ "compare": "results/m2/h200/grad_gpt2_ref_fp32",
+ "save_grad": false,
+ "out": "results/m2/h200/grad_gpt2_ddp2_fp32",
+ "world": 2,
+ "device": "cuda:0",
+ "seq_len": 1024,
+ "sequences_per_rank": [
+  32.0,
+  32.0
+ ],
+ "valid_tokens_per_rank": [
+  32768.0,
+  32768.0
+ ],
+ "loss_per_rank": [
+  11.020390510559082,
+  11.009974479675293
+ ],
+ "grad_norm": 22.795147602886743,
+ "seconds": 1.31,
+ "time_unix": 1798269663.2631547,
+ "against": "results/m2/h200/grad_gpt2_ref_fp32",
+ "rel_l2_error": 7.287955139767444e-06,
+ "max_abs_diff": 1.6391277313232422e-05,
+ "cosine": 0.9999999999732021,
+ "norm": 22.795147602886743,
+ "ref_norm": 22.795162292860216
+}

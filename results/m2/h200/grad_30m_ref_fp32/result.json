@@ -1,0 +1,28 @@
+{
+ "model": "30m",
+ "data_dir": "data/tinystories",
+ "global_batch": 64,
+ "precision": "fp32",
+ "dropout": 0.0,
+ "mode": "equal",
+ "accum": 1,
+ "seed": 1337,
+ "compare": "",
+ "save_grad": true,
+ "out": "results/m2/h200/grad_30m_ref_fp32",
+ "world": 1,
+ "device": "cuda:0",
+ "seq_len": 512,
+ "sequences_per_rank": [
+  64.0
+ ],
+ "valid_tokens_per_rank": [
+  32768.0
+ ],
+ "loss_per_rank": [
+  10.931800842285156
+ ],
+ "grad_norm": 7.807526418742686,
+ "seconds": 0.55,
+ "time_unix": 1798269546.3919494
+}

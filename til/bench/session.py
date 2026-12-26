@@ -120,6 +120,22 @@ def gpu_snapshot() -> dict | None:
     return snap or None
 
 
+TELEMETRY = "timestamp,index,temperature.gpu,power.draw,clocks.current.graphics,clocks_throttle_reasons.active,utilization.gpu"
+
+
+def start_telemetry(step_out: Path) -> subprocess.Popen | None:
+    """Sample every GPU once a second WHILE the step runs, into gpu_telemetry.csv. The
+    before/after snapshots are taken when the GPUs are idle and miss throttling that
+    happens under load (F2.3)."""
+    try:
+        step_out.mkdir(parents=True, exist_ok=True)
+        log = open(step_out / "gpu_telemetry.csv", "a")  # noqa: SIM115 (closed with the process)
+        return subprocess.Popen(["nvidia-smi", f"--query-gpu={TELEMETRY}", "--format=csv,noheader", "-l", "1"],
+                                stdout=log, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
 def warm_files(patterns: list[str]) -> dict:
     """Read files once so they are in the operating system's file cache before anything
     is timed. Without this the first runs on a fresh node wait on storage (F1.2, F1.10)."""
@@ -175,6 +191,7 @@ def main() -> int:
         for attempt in range(1 + int(step.get("retries", 0))):
             print(f"[session] {name} (attempt {attempt + 1}): {' '.join(cmd)}", flush=True)
             gpu_before = gpu_snapshot()
+            sampler = start_telemetry(step_out) if plan.get("telemetry") else None
             t0 = time.time()
             current["proc"] = subprocess.Popen(cmd, env=env)
             timed_out = False
@@ -192,6 +209,9 @@ def main() -> int:
                     break
             if timed_out or step.get("launcher") == "torchrun" or not step.get("kill_on_bad_exit", True):
                 kill_leftovers(step_out)
+            if sampler is not None:
+                sampler.terminate()
+                sampler.wait()
             rec = {"name": name, "ranks": ranks, "attempt": attempt + 1, "exit_code": rc,
                    "seconds": round(time.time() - t0, 1), "time_unix": time.time(),
                    "job_id": os.environ.get("SLURM_JOB_ID"), "signal": stop["signal"],

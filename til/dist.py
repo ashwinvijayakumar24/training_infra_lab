@@ -50,8 +50,11 @@ def pick_device(local_rank: int) -> torch.device:
     # Every rank sees all of the job's GPUs and takes the one matching its local rank,
     # as under torchrun. Showing each rank a single private GPU (srun --gpus-per-task=1)
     # made NCCL fail with "invalid device ordinal" (docs/FINDINGS.md F0.16).
+    # TIL_GPU_OFFSET shifts the choice, so a 1-rank run can be placed on any of the job's
+    # GPUs. GPUs in one node are not equally fast when some run hot (docs/FINDINGS.md F2.3).
     n = torch.cuda.device_count()
-    return torch.device("cuda", local_rank % n if n > 1 else 0)
+    offset = int(os.environ.get("TIL_GPU_OFFSET", "0"))
+    return torch.device("cuda", (local_rank + offset) % n if n > 1 else 0)
 
 
 def init_dist(want_group: bool) -> Dist:

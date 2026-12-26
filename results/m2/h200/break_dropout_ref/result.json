@@ -1,0 +1,28 @@
+{
+ "model": "gpt2",
+ "data_dir": "data/tinystories",
+ "global_batch": 64,
+ "precision": "fp32",
+ "dropout": 0.1,
+ "mode": "equal",
+ "accum": 1,
+ "seed": 1337,
+ "compare": "",
+ "save_grad": true,
+ "out": "results/m2/h200/break_dropout_ref",
+ "world": 1,
+ "device": "cuda:0",
+ "seq_len": 1024,
+ "sequences_per_rank": [
+  64.0
+ ],
+ "valid_tokens_per_rank": [
+  65536.0
+ ],
+ "loss_per_rank": [
+  11.011831283569336
+ ],
+ "grad_norm": 18.956055947464968,
+ "seconds": 2.02,
+ "time_unix": 1798269900.9812155
+}

@@ -192,6 +192,12 @@ def train(cfg: Config) -> int:
         train_s += times["total"]
         window.append(times)
 
+        if not dist.main and dist.world > 1 and (step % cfg.log_every == 0 or step == cfg.max_steps or stop):
+            # Every other rank logs its own timing: rank 0's view hides a slow GPU elsewhere.
+            mean = {k: sum(t.get(k, 0.0) for t in window) / len(window) for k in window[0]}
+            append_jsonl(out / f"trace_rank{dist.rank}.jsonl",
+                         {"step": step, "step_s": mean["total"], "device": str(dist.device),
+                          "sections_s": {k: v for k, v in mean.items() if k != "total"}})
         if dist.main and (step % cfg.log_every == 0 or step == cfg.max_steps or stop):
             mean = {k: sum(t.get(k, 0.0) for t in window) / len(window) for k in window[0]}
             rec = {"step": step, "loss": loss_g, "lr": lr, "grad_norm": float(grad_norm),

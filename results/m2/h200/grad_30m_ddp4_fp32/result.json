@@ -1,0 +1,43 @@
+{
+ "model": "30m",
+ "data_dir": "data/tinystories",
+ "global_batch": 64,
+ "precision": "fp32",
+ "dropout": 0.0,
+ "mode": "equal",
+ "accum": 1,
+ "seed": 1337,
+ "compare": "results/m2/h200/grad_30m_ref_fp32",
+ "save_grad": false,
+ "out": "results/m2/h200/grad_30m_ddp4_fp32",
+ "world": 4,
+ "device": "cuda:0",
+ "seq_len": 512,
+ "sequences_per_rank": [
+  16.0,
+  16.0,
+  16.0,
+  16.0
+ ],
+ "valid_tokens_per_rank": [
+  8192.0,
+  8192.0,
+  8192.0,
+  8192.0
+ ],
+ "loss_per_rank": [
+  10.93345832824707,
+  10.93836784362793,
+  10.926727294921875,
+  10.928651809692383
+ ],
+ "grad_norm": 7.8075222423715696,
+ "seconds": 0.44,
+ "time_unix": 1798269585.0977223,
+ "against": "results/m2/h200/grad_30m_ref_fp32",
+ "rel_l2_error": 5.1574464143758564e-06,
+ "max_abs_diff": 1.093745231628418e-05,
+ "cosine": 0.9999999999865863,
+ "norm": 7.8075222423715696,
+ "ref_norm": 7.807526418742686
+}
