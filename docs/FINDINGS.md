@@ -189,3 +189,39 @@ does not go through the host's PCIe bus.
 (submitted 17:01:22, started 17:36:12), against 9 min 26 s for the same request half an
 hour earlier. Waits for an identical request vary several-fold. After 35 minutes no
 4-GPU job, no L40S job and no A100 job had started.
+
+## 2026-12-25 (evening): the first 4-GPU run, and M0 closed
+
+**F0.22 A 4-GPU job started after 1 h 28 min (job 17658934, 4 x H200).** Submitted
+17:01:22, started 18:29:18, ran 1 min 58 s. Prediction P0.1 (some GPU type starts a
+4-GPU job within 2 hours) holds, on the H200. The identical requests on the L40S (job
+17658935) and the H100 (job 17658936) were still pending more than two hours after
+submission, as were the 1 x L40S, 2 x L40S and 2 x A100 probes. The scheduler's own
+estimate for 4 x H200 had been 2027-01-08 (F0.14), so that estimate was wrong by two
+weeks in the pessimistic direction.
+
+Measured fallback order for this project, replacing the provisional one in the plan:
+H200 first for every size. Nothing else has started a job of any size today. Waits on
+the H200 so far: 6 to 35 minutes for 1 or 2 GPUs, 88 minutes for 4.
+
+**F0.23 Four ranks on four H200s (same job).** Files: `results/m0/queue_race/h200/`.
+The 30M model, 32 x 512 tokens per GPU, bfloat16, synthetic tokens, 300 steps. Medians
+over steps 101 to 300.
+
+| | 1 x H200 | 2 x H200 | 4 x H200 |
+|---|---|---|---|
+| Tokens per second | 448,248 | 881,900 | 1,737,685 |
+| Step time | 36.5 ms | 37.2 ms | 37.7 ms |
+| Backward (includes the gradient all-reduce) | 20.9 ms | 21.4 ms | 21.7 ms |
+| Stop-flag and loss all-reduce | 0.18 ms | 0.21 ms | 0.44 ms |
+
+Four GPUs gave 3.88 times the throughput of one at the same per-GPU batch, a
+weak-scaling efficiency of 97%. The gradient all-reduce for 30 million parameters costs
+under 1 ms on NVLink. Prediction P2.5 (the 30M model falls below 70% at 4 GPUs) now looks
+wrong, and the reason is visible: the prediction assumed communication would be a large
+share of a 37 ms step and it is about 2%. This is still a 300-step smoke run with
+synthetic data; M2 is the real test. The 1-GPU and 2-GPU columns use the last 10 steps
+(F0.19) and the 4-GPU column a median, which does not change the picture.
+
+**M0 is closed** with tag `m0-setup`. Done criteria met: repository and environment
+exist, the dataset is prepared, DDP runs on 1, 2 and 4 GPUs, the 4-GPU wait is measured.

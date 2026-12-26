@@ -1,0 +1,25 @@
+{
+ "vocab": 50257,
+ "splits": {
+  "train": [
+   {
+    "file": "train_000.bin",
+    "tokens": 4000000,
+    "sha256": "f9aa9405ce2dfbdf831b9dd4ffc929b33d5e203dbf5831d81e35bc0b68f67ae9"
+   }
+  ],
+  "val": [
+   {
+    "file": "val_000.bin",
+    "tokens": 400000,
+    "sha256": "5a7f16603d2f764fe0367f491493340e46a1e3b8843b09eea3b3aece26d81116"
+   }
+  ]
+ },
+ "source": "synthetic",
+ "tokens": {
+  "train": 4000000,
+  "val": 400000
+ },
+ "seconds": 0.2
+}
