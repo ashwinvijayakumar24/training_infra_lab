@@ -857,3 +857,39 @@ FSDP2 checkpoint is four files of 2.32 GB, one per rank, plus a 1 MB index. Writ
 parallel from four ranks was only 8% faster than one rank writing everything, so the
 shared file system, not the writer, sets the speed here (about 400 MB per second,
 including the checksum pass over every file).
+
+**F4.8 Drill 2 end to end: the job script stops, resubmits and resumes on its own
+(jobs 17675339 and 17675620; P4.2 holds).** A 12,000-step run of the 30M model on 2
+GPUs. After 2,500 steps a helper sent USR1 to the job's batch shell, which is what
+Slurm does 10 minutes before a time limit. Files: `results/m4/preempt/`.
+
+| Time | Event |
+|---|---|
+| 02:52:40 | Job 17675339 starts on node `atl1-1-02-012-2-0` |
+| 02:54:25 | Batch shell receives USR1; submits continuation 17675620; forwards the signal |
+| 02:54:25 | Both ranks log the signal; they agree to stop at step 2,547 and save |
+| 02:54:27 | Ranks exit with code 75; the job script logs "handed off to job 17675620" |
+| 03:42:27 | Continuation starts, on a different node (`atl1-1-02-014-9-0`) |
+| 03:42:27 | "resumed from step_00002547", nothing rejected, 0 steps lost |
+| 03:48:36 | Step 12,000 reached; exit 0; no further resubmission |
+
+- From signal to exit took 2 seconds: one step to spread the stop flag, 1.1 s to write
+  the checkpoint.
+- Nothing was done by hand between 02:54 and 03:48. The 48 minutes in between are queue
+  wait, which is what preemption on a free queue really costs.
+- The trace has every logged step exactly once, with an extra entry at 2,547 where the
+  run stopped. Final loss 1.262 after 12,000 steps.
+- The continuation ran on a different node from the original. Nothing in a checkpoint
+  refers to a node, so that needed no handling.
+
+**M4 is closed** with tag `m4-drills`.
+
+| Prediction | Result |
+|---|---|
+| P4.1 one dead rank: hang without the flag; quick end with it; torchrun TERM then KILL after 30 s | Hang and torchrun hold; "within seconds" was wrong, it is 31 s (F4.1) |
+| P4.2 stop signal: same step on all ranks, one checkpoint, exit 75, continuation resumes | Holds, in the allocation and end to end (F4.2, F4.8) |
+| P4.3 a kill inside a checkpoint write leaves a complete earlier one | Holds at all five points (F4.3) |
+| P4.4 a flipped byte is detected and the previous checkpoint is loaded | Holds, for DDP and FSDP2 files (F4.4) |
+| P4.5 kill and resume is bit-identical | Holds with the repeatable model, DDP and FSDP2 (F4.5) |
+
+GPU time used by M4: 19 minutes of two H200s for the drills, 8 minutes of two for F4.8.
