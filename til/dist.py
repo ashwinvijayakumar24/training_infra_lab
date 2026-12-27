@@ -113,10 +113,11 @@ def init_dist(want_group: bool) -> Dist:
                 os.environ["NCCL_SOCKET_IFNAME"] = iface
             print(f"[dist] rank {rank}: {nodes} nodes, NCCL_SOCKET_IFNAME={iface}", flush=True)
         timeout = timedelta(seconds=_env_int("TIL_DIST_TIMEOUT_S", default=1800))
-        # With a GPU offset, tell NCCL which GPU this rank uses. Without it NCCL assumed
-        # GPU = local rank and DDP failed with "Expected tensor on cuda:1 but found tensor
-        # on cuda:3" (docs/FINDINGS.md F2.4).
-        pin = {"device_id": device} if device.type == "cuda" and os.environ.get("TIL_GPU_OFFSET") else {}
+        # Tell the process group which GPU this rank uses. Left to itself it takes GPU
+        # number = global rank, which is wrong whenever those differ: with a GPU offset
+        # ("Expected tensor on cuda:1 but found tensor on cuda:3", docs/FINDINGS.md F2.5)
+        # and on a second node, where rank 1 is that node's GPU 0 (F5.5).
+        pin = {"device_id": device} if device.type == "cuda" else {}
         td.init_process_group(backend=backend, timeout=timeout, **pin)
     return Dist(rank=rank, world=world, device=device, active=active)
 

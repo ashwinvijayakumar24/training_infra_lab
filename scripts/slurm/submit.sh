@@ -28,6 +28,9 @@ MEM=$(( N * ${TIL_MEM_PER_GPU_G:-48} ))G
 RES="--job-name=${TIL_JOB_NAME:-til} --account=$TIL_ACCOUNT --qos=$QOS --partition=gpu-$GPU --gres=gpu:$GPU:$N"
 # Several nodes: NGPUS is per node (that is what --gres means); TIL_NTASKS is the total rank count.
 RES="$RES --nodes=${TIL_NODES:-1} --ntasks=${TIL_NTASKS:-$N} --cpus-per-task=$CPUS --mem=$MEM --time=$TIME"
+# Several nodes: fix the ranks per node. Without this Slurm gave 3 ranks' worth of CPUs to
+# one node and 1 to the other, and no step could place 2 ranks on each (docs/FINDINGS.md F5.5).
+if [ "${TIL_NODES:-1}" -gt 1 ]; then RES="$RES --ntasks-per-node=$(( ${TIL_NTASKS:-$N} / TIL_NODES ))"; fi
 export TIL_SBATCH_ARGS="$RES" TIL_REPO TIL_PY TIL_MODULES="${TIL_MODULES:-}"
 
 cd "$TIL_REPO"
