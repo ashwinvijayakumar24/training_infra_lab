@@ -959,3 +959,74 @@ per rank: 11.6, 19.6, 11.6 and 11.4 ms. GPU 1 was at 73 to 82 C before the runs 
 job while idle (the others 28 to 55 C), and is the slow rank. So this is not a scaling
 number for compiled DDP; the instrumented M2 rerun (job 17675711, same node) is the
 place to separate heat from communication.
+
+## 2026-12-26: M2 scaling, instrumented rerun (job 17675711)
+
+4 x H200 on node `atl1-1-02-012-23-0`. Submitted 02:58, started 18:46 (15 h 48 min in
+the queue), ran 18 min 35 s. 38 of 46 runs exited 0; 8 failed on a bug of mine (F2.5),
+so Slurm records the job as FAILED. Plan: `configs/sessions/m2b.yaml`. Files:
+`results/m2/h200b/`, summary in `report.json` from `python -m til.bench.m2b_report`.
+Every run has `gpu_telemetry.csv` (each GPU's temperature, power, clock and throttle
+flags once a second) and a timing file per rank.
+
+**F2.4 One GPU of the node was thermally throttled, and it sets the speed of every
+group it is in.** The 30M model, 64 sequences, each GPU alone:
+
+| GPU | Tokens per second | Temperature | Clock | Power | Thermal-slowdown flag |
+|---|---|---|---|---|---|
+| 0 | 478,631 | 43 C | 1,965 MHz | 551 W | no |
+| 1 | 374,659 | 87 C | 1,350 MHz | 344 W | yes |
+| 2 | 477,550 | 66 C | 1,942 MHz | 552 W | no |
+| 3 | 482,343 | 43 C | 1,980 MHz | 530 W | no |
+
+- GPU 1 is 22% slower than the other three, which agree with each other to 1%. The
+  driver reports "software thermal slowdown" (flag 0x20) for it and holds its clock and
+  power down. It was already at 58 to 82 C while idle at the start of jobs on this
+  node, so this is the node's cooling, not my load.
+- 66 C (GPU 2) costs nothing. The slowdown starts somewhere between 66 and 87 C.
+- The throttling is not steady. Across the runs of this job GPU 1's clock was anywhere
+  from 840 to 1,350 MHz, so the same 4-GPU configuration gave 553,628 and 725,989
+  tokens per second in two runs minutes apart.
+
+What it does to DDP, GPT-2 124M at 16 sequences per GPU, GPUs 0 and 1:
+
+| | GPU 0 (cool) | GPU 1 (hot) |
+|---|---|---|
+| Forward | 27 ms | 39 ms |
+| Backward, including the gradient exchange | 76 ms | 64 ms |
+| Whole step | 105 ms | 105 ms |
+
+GPU 0 finishes its own work in about 75 ms (it takes 79 ms per step alone) and then
+waits inside the gradient exchange for GPU 1. The step is as long as the hot GPU needs.
+So the "75% efficiency at 2 GPUs" of this job, and the 59 to 74% of the first M2 job,
+measure a slow GPU, not DDP.
+
+Numbers from this job, all of which include GPU 1 and are therefore lower bounds:
+
+| Configuration | 1 GPU | 2 GPUs (0, 1) | 4 GPUs |
+|---|---|---|---|
+| 124M, weak (16 per GPU) | 207,214 | 311,777 (75%) | 540,941 (65%) |
+| 124M, strong (64 in total) | 222,581 | 313,842 (71%) | 540,941 (61%) |
+| 355M, weak (8 per GPU) | 96,872 | 156,672 (81%) | 268,448 (69%) |
+| 355M, strong (32 in total) | 105,668 | 152,211 (72%) | 268,448 (64%) |
+| 30M, weak (64 per GPU) | 478,631 | | 1,330,632 (69%) |
+
+The 1-GPU baseline is the same on GPU 0 and GPU 2 to 0.2%, and repeats to 0.2%, so the
+baselines are sound. A clean measurement exists from the M3 job (F3.7): on two cool
+GPUs, DDP gave 89% for GPT-2 large and XL.
+
+**F2.5 Mistake: 2-rank runs on GPUs 2 and 3 crashed.** To avoid whichever GPUs were
+hot, the plan placed 2-rank runs on GPUs 2 and 3 with `TIL_GPU_OFFSET=2`. All 8 failed
+when DDP was created: `RuntimeError: Expected tensor on cuda:1 but found tensor on
+cuda:3`. The communication library had bound rank 1 to GPU 1 (GPU = local rank) while
+the model was on GPU 3. One-rank runs with an offset worked, because they create no
+process group, and that was the only case I had tried; the Mac cannot test it. Two
+fixes: the process group is now told its GPU when an offset is used, and a new option
+`TIL_VISIBLE_GPUS` narrows the GPU list before CUDA starts, which needs no co-operation
+from the library. Cost: the clean 2-GPU numbers this job was submitted for, after a
+16-hour wait.
+
+**F2.6 Third run submitted (job 17704009, `configs/sessions/m2c.yaml`).** It runs every
+pair and every triple of the four GPUs, so whichever GPU is hot, there are 2-GPU and
+3-GPU runs without it, and the telemetry says which those are. P2.3 to P2.5 stay open
+until it finishes.
