@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run one Python module as N ranks (one per GPU) on a cluster GPU node.
 #
-# Submit through scripts/slurm/submit.sh, which adds the account, the free QOS and the
+# Submit through scripts/slurm/submit.sh, which adds the account, the preemptible QOS and the
 # resources:
 #   scripts/slurm/submit.sh h100 4 02:00:00 til.train --config configs/x.yaml out=results/m2/x
 #

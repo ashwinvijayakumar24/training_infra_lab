@@ -79,7 +79,7 @@ if its one 8-GPU node returns. The provisional fallback order in the plan (H100 
 was wrong: H100 has the fewest nodes and most were draining. The queue race covers H200,
 L40S and H100.
 
-**F0.9 The free queue's limits, from `sacctmgr`:** priority 0, 8-hour time limit, at most
+**F0.9 The preemptible queue's limits, from `sacctmgr`:** priority 0, 8-hour time limit, at most
 50 submitted jobs per user, preemptible with a 1-hour grace time.
 
 **F0.10 Mishap: `git push` to the cluster over SSH hung.** Pushing to a non-bare checkout
@@ -90,7 +90,7 @@ reports the commit it runs.
 
 ## 2026-12-25: cluster setup and first submissions
 
-**F0.11 Environment.** `~/ps-simpliearn-0/envs/til`, Python 3.12.5 (from the cluster's
+**F0.11 Environment.** `$STORE/envs/til`, Python 3.12.5 (from the cluster's
 `python/3.12.5` module), PyTorch 2.15.0 built for CUDA 13.2 (the default wheel). Whether
 that build works with the GPU driver is not known until a GPU job runs.
 
@@ -106,7 +106,7 @@ smaller V1 file.
 through `bash`. Lesson: check each submission's output for a job ID before assuming it
 is queued.
 
-**F0.14 Jobs submitted at about 16:25 to 16:35 EST, all on the free queue.**
+**F0.14 Jobs submitted at about 16:25 to 16:35 EST, all on the preemptible queue.**
 
 | Job | Request | Purpose |
 |---|---|---|
@@ -147,7 +147,7 @@ build works with the node's driver (620.70.10). The 30M model at batch 32 x 512 
 with bfloat16 ran at about **445,000 tokens per second** on synthetic tokens. An H200 has
 144 GB of memory.
 
-**F0.18 Queue waits so far (free queue, Christmas afternoon).**
+**F0.18 Queue waits so far (preemptible queue, Christmas afternoon).**
 
 | Request | Submitted | Started | Wait |
 |---|---|---|---|
@@ -876,7 +876,7 @@ Slurm does 10 minutes before a time limit. Files: `results/m4/preempt/`.
 - From signal to exit took 2 seconds: one step to spread the stop flag, 1.1 s to write
   the checkpoint.
 - Nothing was done by hand between 02:54 and 03:48. The 48 minutes in between are queue
-  wait, which is what preemption on a free queue really costs.
+  wait, which is what preemption on a low-priority queue really costs.
 - The trace has every logged step exactly once, with an extra entry at 2,547 where the
   run stopped. Final loss 1.262 after 12,000 steps.
 - The continuation ran on a different node from the original. Nothing in a checkpoint

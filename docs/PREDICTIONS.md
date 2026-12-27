@@ -7,7 +7,7 @@ Written 2026-12-25, before any GPU run.
 
 ## M0: setup
 
-- **P0.1** At least one GPU type starts a 4-GPU `embers` job within 2 hours of submission.
+- **P0.1** At least one GPU type starts a 4-GPU preemptible-queue job within 2 hours of submission.
 - **P0.2** TinyStories (V2, GPT-4 subset) tokenises to between 450 and 600 million
   GPT-2 tokens for the training split.
 

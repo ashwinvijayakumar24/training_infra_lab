@@ -72,7 +72,7 @@ def pick_nccl_interface() -> str | None:
     """Name of the network interface that carries this node's own host address.
 
     NCCL opens its first connections between ranks over an interface of its own choice.
-    On two PACE nodes it chose an InfiniBand address the other node could not reach
+    On two cluster nodes it chose an InfiniBand address the other node could not reach
     ("No route to host", docs/FINDINGS.md F5.4). The address the node's host name
     resolves to is the one Slurm itself uses between nodes, so it is reachable.
     """
@@ -122,7 +122,7 @@ def rank0_host(rank: int) -> str:
 def pick_ib_devices() -> str | None:
     """This node's active network cards whose link type is InfiniBand, as an NCCL_IB_HCA value.
 
-    NCCL pairs card i on one node with card i on the other. Two PACE nodes had an
+    NCCL pairs card i on one node with card i on the other. Two cluster nodes had an
     InfiniBand card and an Ethernet (RoCE) card in the same position, and NCCL failed
     with "Remote RoCE device is incompatible with the local IB" (docs/FINDINGS.md F5.7).
     Offering it only InfiniBand cards removes the mismatch.
