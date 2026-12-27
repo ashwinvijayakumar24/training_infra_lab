@@ -1158,3 +1158,74 @@ InfiniBand ones and a Docker bridge.
 
 Third attempt: job 17711375, to `results/m5/nodes3`. Three failures for one experiment
 is the cost of having no way to test multi-node code except in the queue.
+
+## 2026-12-27: M2 scaling for the 355M model (job 17711382), and M2 closed
+
+4 x H200 on node `atl1-1-03-019-14-0`, the same healthy node as job 17704009. Ran
+10 min 10 s; all 23 runs exited 0 and no GPU reported thermal slowdown. Plan:
+`configs/sessions/m2d.yaml`. Files: `results/m2/h200d/`, summary in `report.json` from
+`python -m til.bench.m2c_report results/m2/h200d`. 2-GPU numbers are medians over three
+pairs, 3-GPU over two triples, 4-GPU over two runs.
+
+**F2.11 The 355M model scales a little worse than the 124M model, not better.**
+
+| Configuration | 1 GPU | 2 GPUs | 3 GPUs | 4 GPUs |
+|---|---|---|---|---|
+| 355M, weak (8 sequences per GPU) | 99,173 | 178,297 (90%) | 263,195 (88%) | 350,157 (88%) |
+| 355M, strong (24 sequences in total) | 107,535 | 190,292 (88%) | 263,774 (82%) | 326,110 (76%) |
+
+Where the time goes at 4 GPUs, weak:
+
+| Run | Step | Tokens per second |
+|---|---|---|
+| 1 GPU | 82.6 ms | 99,173 |
+| 4 GPUs, gradient exchange off | 84.1 ms | 389,648 |
+| 4 GPUs, DDP | 93.6 ms | 350,157 |
+
+- The gradient exchange costs 9.5 ms per step, 10%, against 4.1 ms (5%) for the 124M
+  model. The gradients are 1.42 GB against 0.50 GB, 2.85 times larger, and the exchange
+  takes 2.3 times longer. The step, though, is about as long as the 124M model's (8
+  sequences against 16), so the exchange is a larger share.
+- This is the same rule as F2.10: efficiency is set by exchange time over step time.
+  A bigger model raises the numerator. It only scales better if the batch per GPU is
+  large enough to raise the denominator more, and at 8 sequences it is not.
+- Strong scaling at 4 GPUs leaves 6 sequences per GPU. The step is 75.4 ms, where a
+  quarter of the 1-GPU step would be 57 ms (F2.9 again, with a larger exchange).
+
+**F2.12 Final M2 verdicts.**
+
+| Prediction | Result |
+|---|---|
+| P2.3 weak efficiency at 4 GPUs is 90 to 97% for 124M and 355M | Holds for 124M (92%). Fails narrowly for 355M (88%) |
+| P2.4 strong efficiency at 4 GPUs is 75 to 90% for 124M, higher for 355M | Holds for 124M (84%). The "higher for 355M" part fails: 76% |
+| P2.5 the 30M model is below 70% at 4 GPUs | Fails: 95% (F2.10) |
+
+I expected larger models to scale better because their steps are longer. On these
+batch sizes they are not longer, and their gradients are bigger. M2 is closed.
+
+## 2026-12-27: M5 part 2, two nodes, third attempt (job 17711375): hung
+
+2 nodes x 2 H200 (`atl1-1-02-012-2-0`, `atl1-1-02-014-9-0`). Ran 19 min 55 s, of which
+19 min 29 s was one hung step. Files: `results/m5/nodes3/`.
+
+**F5.6 A one-node step hung because the ranks were told to meet on the wrong node.**
+`n1_one_node` ran (212,047 tokens per second). `n2_one_node`, 2 ranks on one node, the
+step that had worked in both earlier attempts, printed nothing for 1,169 s until the
+job's time limit.
+
+- Cause: the ranks find each other at an address where rank 0 listens. I had set that
+  address to the node that ran `srun`, assuming rank 0 is always there. This time Slurm
+  placed the one-node step on the *second* node of the job (the log names
+  `atl1-1-02-014-9-0`), so rank 1 kept trying an address on the first node where
+  nothing listened, with a 30-minute timeout. Earlier jobs had put such steps on the
+  first node, which is why this never showed. The new `--ntasks-per-node` of F5.5 is
+  the likely reason the placement changed.
+- Fix: `til/dist.py` `rank0_host()` takes the first node of the step itself
+  (`SLURM_STEP_NODELIST`), and every rank now prints where it is and where it will meet
+  the others. Every step of the plan has a 150 s limit, so no single hang can use up
+  the job again.
+- Mishap: at the time limit the job script did what M4 built it to do. It caught the
+  warning signal and submitted a continuation (17712706), which would have hung the
+  same way. I cancelled it by ID before it started.
+
+Fourth attempt: job 17717516, to `results/m5/nodes4`.

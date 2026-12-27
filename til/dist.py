@@ -16,6 +16,8 @@ The rank and world size come from the launcher's environment:
 from __future__ import annotations
 
 import os
+import socket
+import subprocess
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -72,9 +74,6 @@ def pick_nccl_interface() -> str | None:
     ("No route to host", docs/FINDINGS.md F5.4). The address the node's host name
     resolves to is the one Slurm itself uses between nodes, so it is reachable.
     """
-    import socket
-    import subprocess
-
     try:
         mine = socket.gethostbyname(socket.gethostname())
         listing = subprocess.run(["ip", "-o", "-4", "addr"], capture_output=True, text=True, timeout=10,
@@ -90,6 +89,27 @@ def pick_nccl_interface() -> str | None:
     return None
 
 
+def rank0_host() -> str:
+    """The node that rank 0 runs on: the first node of this srun step.
+
+    The node that ran srun (SLURM_LAUNCH_NODE_IPADDR) is the wrong answer when Slurm places
+    a one-node step on another node of a two-node job: every other rank then waits, for
+    the whole timeout, on an address where nothing listens (docs/FINDINGS.md F5.6).
+    """
+    nodelist = os.environ.get("SLURM_STEP_NODELIST")
+    if nodelist:
+        try:
+            out = subprocess.run(["scontrol", "show", "hostnames", nodelist], capture_output=True,
+                                 text=True, timeout=10, check=True).stdout.split()
+            if out:
+                return out[0]
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if _env_int("SLURM_STEP_NUM_NODES", default=1) == 1:
+            return socket.gethostname()
+    return os.environ.get("SLURM_LAUNCH_NODE_IPADDR", "127.0.0.1")
+
+
 def init_dist(want_group: bool) -> Dist:
     rank = _env_int("RANK", "SLURM_PROCID", default=0)
     world = _env_int("WORLD_SIZE", "SLURM_NTASKS", default=1)
@@ -99,10 +119,11 @@ def init_dist(want_group: bool) -> Dist:
         torch.cuda.set_device(device)
     active = want_group or world > 1
     if active:
-        # Rank 0 listens on MASTER_ADDR:MASTER_PORT. Under srun, SLURM_LAUNCH_NODE_IPADDR is
-        # the node that ran srun, which is also where task 0 runs. The port is derived from
-        # the job ID so two jobs sharing a node do not collide.
-        os.environ.setdefault("MASTER_ADDR", os.environ.get("SLURM_LAUNCH_NODE_IPADDR", "127.0.0.1"))
+        # Rank 0 listens on MASTER_ADDR:MASTER_PORT, so the address must be the node rank 0
+        # runs on. That is the first node of the step, which is not always the node that
+        # ran srun (docs/FINDINGS.md F5.6). The port is derived from the job ID so two
+        # jobs sharing a node do not collide.
+        os.environ.setdefault("MASTER_ADDR", rank0_host())
         os.environ.setdefault("MASTER_PORT", str(20000 + _env_int("SLURM_JOB_ID", default=os.getppid()) % 20000))
         os.environ["RANK"], os.environ["WORLD_SIZE"] = str(rank), str(world)
         backend = "nccl" if device.type == "cuda" else "gloo"
@@ -112,6 +133,9 @@ def init_dist(want_group: bool) -> Dist:
             if iface:
                 os.environ["NCCL_SOCKET_IFNAME"] = iface
             print(f"[dist] rank {rank}: {nodes} nodes, NCCL_SOCKET_IFNAME={iface}", flush=True)
+        if world > 1:
+            print(f"[dist] rank {rank} on {socket.gethostname()}: meeting at "
+                  f"{os.environ['MASTER_ADDR']}:{os.environ['MASTER_PORT']}", flush=True)
         timeout = timedelta(seconds=_env_int("TIL_DIST_TIMEOUT_S", default=1800))
         # Tell the process group which GPU this rank uses. Left to itself it takes GPU
         # number = global rank, which is wrong whenever those differ: with a GPU offset
