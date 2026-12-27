@@ -18,8 +18,10 @@ from __future__ import annotations
 import os
 import socket
 import subprocess
+import time
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 
 import torch
 import torch.distributed as td
@@ -89,25 +91,51 @@ def pick_nccl_interface() -> str | None:
     return None
 
 
-def rank0_host() -> str:
-    """The node that rank 0 runs on: the first node of this srun step.
+def rank0_host(rank: int) -> str:
+    """The node that rank 0 runs on, which is where every rank must connect.
 
-    The node that ran srun (SLURM_LAUNCH_NODE_IPADDR) is the wrong answer when Slurm places
-    a one-node step on another node of a two-node job: every other rank then waits, for
-    the whole timeout, on an address where nothing listens (docs/FINDINGS.md F5.6).
+    Slurm does not promise where task 0 of a step lands. The node that ran srun was wrong
+    in job 17711375, and the first node of the step's node list was wrong in job 17717516
+    (docs/FINDINGS.md F5.6, F5.7); each mistake left the other ranks waiting on an address
+    where nothing listened. So nothing is inferred: rank 0 writes its host name to a file
+    on the shared file system and the other ranks read it.
     """
-    nodelist = os.environ.get("SLURM_STEP_NODELIST")
-    if nodelist:
+    step = os.environ.get("SLURM_STEP_ID")
+    if step is None:
+        return os.environ.get("SLURM_LAUNCH_NODE_IPADDR", "127.0.0.1")
+    folder = Path(os.environ.get("TIL_RENDEZVOUS_DIR", ".rendezvous"))
+    note = folder / f"{os.environ.get('SLURM_JOB_ID', '0')}.{step}"
+    if rank == 0:
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = note.with_suffix(f".tmp{os.getpid()}")
+        tmp.write_text(socket.gethostname())
+        tmp.replace(note)
+        return socket.gethostname()
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        if note.exists() and (host := note.read_text().strip()):
+            return host
+        time.sleep(0.2)
+    raise RuntimeError(f"rank {rank}: rank 0 did not write {note} within 120 s")
+
+
+def pick_ib_devices() -> str | None:
+    """This node's active network cards whose link type is InfiniBand, as an NCCL_IB_HCA value.
+
+    NCCL pairs card i on one node with card i on the other. Two PACE nodes had an
+    InfiniBand card and an Ethernet (RoCE) card in the same position, and NCCL failed
+    with "Remote RoCE device is incompatible with the local IB" (docs/FINDINGS.md F5.7).
+    Offering it only InfiniBand cards removes the mismatch.
+    """
+    found = []
+    for port in sorted(Path("/sys/class/infiniband").glob("*/ports/*")):
         try:
-            out = subprocess.run(["scontrol", "show", "hostnames", nodelist], capture_output=True,
-                                 text=True, timeout=10, check=True).stdout.split()
-            if out:
-                return out[0]
-        except (OSError, subprocess.SubprocessError):
-            pass
-        if _env_int("SLURM_STEP_NUM_NODES", default=1) == 1:
-            return socket.gethostname()
-    return os.environ.get("SLURM_LAUNCH_NODE_IPADDR", "127.0.0.1")
+            if ((port / "link_layer").read_text().strip() == "InfiniBand"
+                    and "ACTIVE" in (port / "state").read_text()):
+                found.append(f"{port.parent.parent.name}:{port.name}")
+        except OSError:
+            continue
+    return "=" + ",".join(found) if found else None
 
 
 def init_dist(want_group: bool) -> Dist:
@@ -123,7 +151,8 @@ def init_dist(want_group: bool) -> Dist:
         # runs on. That is the first node of the step, which is not always the node that
         # ran srun (docs/FINDINGS.md F5.6). The port is derived from the job ID so two
         # jobs sharing a node do not collide.
-        os.environ.setdefault("MASTER_ADDR", rank0_host())
+        if "MASTER_ADDR" not in os.environ:
+            os.environ["MASTER_ADDR"] = rank0_host(rank)
         os.environ.setdefault("MASTER_PORT", str(20000 + _env_int("SLURM_JOB_ID", default=os.getppid()) % 20000))
         os.environ["RANK"], os.environ["WORLD_SIZE"] = str(rank), str(world)
         backend = "nccl" if device.type == "cuda" else "gloo"
@@ -133,6 +162,11 @@ def init_dist(want_group: bool) -> Dist:
             if iface:
                 os.environ["NCCL_SOCKET_IFNAME"] = iface
             print(f"[dist] rank {rank}: {nodes} nodes, NCCL_SOCKET_IFNAME={iface}", flush=True)
+        if backend == "nccl" and nodes > 1 and not os.environ.get("NCCL_IB_HCA"):
+            cards = pick_ib_devices()
+            if cards:
+                os.environ["NCCL_IB_HCA"] = cards
+            print(f"[dist] rank {rank}: NCCL_IB_HCA={cards}", flush=True)
         if world > 1:
             print(f"[dist] rank {rank} on {socket.gethostname()}: meeting at "
                   f"{os.environ['MASTER_ADDR']}:{os.environ['MASTER_PORT']}", flush=True)

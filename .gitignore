@@ -30,3 +30,6 @@ slurm-*.out
 # Checkpoints (GBs; deleted when a run finishes) and atomic-write temp directories
 results/**/ckpt/
 results/**/*.tmp/
+
+# Per-step notes that tell the ranks which node rank 0 is on
+.rendezvous/

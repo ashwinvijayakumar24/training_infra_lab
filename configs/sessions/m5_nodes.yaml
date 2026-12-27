@@ -1,21 +1,25 @@
-# M5 (stretch), part 2: two nodes with two GPUs each against one node. About 10 minutes.
-#   TIL_JOB_NAME=til-m5n TIL_NODES=2 TIL_NTASKS=4 TIL_LAUNCH=direct TIL_OUT=results/m5/nodes4 \
+# M5 (stretch), part 2: two nodes with two GPUs each against one node. About 15 minutes.
+#   TIL_JOB_NAME=til-m5n TIL_NODES=2 TIL_NTASKS=4 TIL_LAUNCH=direct TIL_OUT=results/m5/nodes5 \
 #     bash scripts/slurm/submit.sh h200 2 00:30:00 til.bench.session configs/sessions/m5_nodes.yaml
 # Every comparison is inside this one job: 2 ranks on one node against 2 ranks on two
 # nodes isolates the cost of crossing the network; 4 ranks uses both nodes fully.
-# Second attempt: in job 17675462 every two-node run failed in NCCL with "No route to
-# host" (docs/FINDINGS.md F5.4). til/dist.py now names the interface for NCCL. The
-# two-node runs have a 150 s limit so that a repeat of the failure costs little.
-# Fourth attempt: in job 17711375 a one-node step hung for the whole job (F5.6), so
-# every step now has the 150 s limit.
-out: results/m5/nodes4
+# Fifth attempt. Earlier failures: docs/FINDINGS.md F5.4 to F5.7. Every step has a 150 s
+# limit so that a hang costs little. The "_sock" steps make NCCL use plain TCP sockets
+# over Ethernet instead of InfiniBand: a fallback if InfiniBand fails again, and a
+# measurement of what the fast network is worth if it works.
+out: results/m5/nodes5
 warm: ['data/tinystories/*.bin']
+telemetry: true
+common: [log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]
 steps:
-  - {name: n1_one_node, ranks: 1, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=none, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n2_one_node, ranks: 2, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n2_two_nodes, ranks: 2, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n4_two_nodes, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n2_one_node_again, ranks: 2, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n2_two_nodes_again, ranks: 2, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n4_two_nodes_30m, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=30m, parallel=ddp, batch_size=64, max_steps=200, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
-  - {name: n4_two_nodes_fsdp, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=fsdp, batch_size=16, max_steps=150, log_every=5, eval_every=0, ckpt_every=0, ckpt_every_s=0]}
+  - {name: warm_both_nodes, ranks: 2, module: til.bench.warm, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, args: ['data/tinystories/*.bin']}
+  - {name: n1_one_node, ranks: 1, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=none, batch_size=16, max_steps=150]}
+  - {name: n2_one_node, ranks: 2, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n2_two_nodes, ranks: 2, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n2_two_nodes_sock, ranks: 2, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, env: {NCCL_DEBUG: INFO, NCCL_NET: Socket}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n4_two_nodes, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n4_two_nodes_sock, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO, NCCL_NET: Socket}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n2_one_node_again, ranks: 2, srun_args: [--nodes=1], timeout: 150, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n2_two_nodes_again, ranks: 2, srun_args: [--nodes=2, --ntasks-per-node=1], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=ddp, batch_size=16, max_steps=150]}
+  - {name: n4_two_nodes_30m, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=30m, parallel=ddp, batch_size=64, max_steps=200]}
+  - {name: n4_two_nodes_fsdp, ranks: 4, srun_args: [--nodes=2, --ntasks-per-node=2], timeout: 150, env: {NCCL_DEBUG: INFO}, args: [model=gpt2, parallel=fsdp, batch_size=16, max_steps=150]}

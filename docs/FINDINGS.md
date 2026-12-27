@@ -1229,3 +1229,41 @@ job's time limit.
   same way. I cancelled it by ID before it started.
 
 Fourth attempt: job 17717516, to `results/m5/nodes4`.
+
+## 2026-12-27: M5 part 2, two nodes, fourth attempt (job 17717516): three new failures
+
+2 nodes x 2 H200 (`atl1-1-02-014-9-0`, `atl1-1-03-018-14-0`, in different racks).
+Waited 35 min, ran 7 min 45 s. Files: `results/m5/nodes4/`. Of eight steps one
+succeeded.
+
+**F5.7 The meeting-address fix was still a guess, the two nodes' network cards did not
+match, and Slurm itself dropped five steps.**
+
+1. *Five steps never started:* `srun: error: Unable to confirm allocation for job
+   17717516: Socket timed out on send/recv operation`, each after 10 s. The Slurm
+   controller did not answer. (My SSH connection to the cluster also dropped for over
+   30 minutes around this time.) Not caused by the project, and nothing in it to fix.
+2. *`n2_one_node_again` ran, at 312,710 tokens per second where 400,000 is normal.* The
+   F5.6 fix worked here: both ranks print the same, correct meeting address. The low
+   figure is data loading, 19 ms of a 101 ms step. The session warms the file cache
+   only on the node its script runs on, and this step ran on the other node. This is
+   F1.2 again, on a second node. The plan now starts with a step that reads the data
+   files on both nodes (`til/bench/warm.py`).
+3. *`n2_two_nodes_again`, one rank per node:* `NCCL WARN NET/IB : Remote RoCE device is
+   incompatible with the local [2]mlx5_2:1/IB`. NCCL pairs network card i on one node
+   with card i on the other. The third card is InfiniBand on one of these nodes and
+   Ethernet carrying the same protocol (RoCE) on the other. The two nodes of attempt 2
+   were in the same rack and had matching cards. Fix: `til/dist.py`
+   `pick_ib_devices()` reads each card's link type from `/sys/class/infiniband` and
+   offers NCCL only the active InfiniBand ones.
+4. *`n4_two_nodes_30m` hung for the 150 s limit.* Ranks 0 and 1 were on the *second*
+   node in the job's list, and my F5.6 fix had assumed rank 0 is on the first node of
+   the step. So F5.6 replaced one guess about Slurm's placement with another. Fix:
+   no guess at all. Rank 0 writes its host name to a file on the shared file system
+   and the other ranks read it (`rank0_host`).
+
+The 150 s limit from F5.6 did its job: the hang cost 195 s, not the whole allocation.
+
+Fifth attempt: job 17738118, to `results/m5/nodes5`. Its plan adds two steps that make
+NCCL use plain TCP sockets over Ethernet, as a fallback if InfiniBand fails again and
+as a measurement of what InfiniBand is worth if it works.
