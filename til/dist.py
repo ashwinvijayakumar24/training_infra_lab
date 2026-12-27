@@ -64,6 +64,32 @@ def pick_device(local_rank: int) -> torch.device:
     return torch.device("cuda", (local_rank + offset) % n if n > 1 else 0)
 
 
+def pick_nccl_interface() -> str | None:
+    """Name of the network interface that carries this node's own host address.
+
+    NCCL opens its first connections between ranks over an interface of its own choice.
+    On two PACE nodes it chose an InfiniBand address the other node could not reach
+    ("No route to host", docs/FINDINGS.md F5.4). The address the node's host name
+    resolves to is the one Slurm itself uses between nodes, so it is reachable.
+    """
+    import socket
+    import subprocess
+
+    try:
+        mine = socket.gethostbyname(socket.gethostname())
+        listing = subprocess.run(["ip", "-o", "-4", "addr"], capture_output=True, text=True, timeout=10,
+                                 check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    print(f"[dist] {socket.gethostname()} resolves to {mine}; interfaces: "
+          + "; ".join(" ".join(line.split()[1:4:2]) for line in listing.splitlines()), flush=True)
+    for line in listing.splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[3].split("/")[0] == mine:
+            return parts[1]
+    return None
+
+
 def init_dist(want_group: bool) -> Dist:
     rank = _env_int("RANK", "SLURM_PROCID", default=0)
     world = _env_int("WORLD_SIZE", "SLURM_NTASKS", default=1)
@@ -80,6 +106,12 @@ def init_dist(want_group: bool) -> Dist:
         os.environ.setdefault("MASTER_PORT", str(20000 + _env_int("SLURM_JOB_ID", default=os.getppid()) % 20000))
         os.environ["RANK"], os.environ["WORLD_SIZE"] = str(rank), str(world)
         backend = "nccl" if device.type == "cuda" else "gloo"
+        nodes = _env_int("SLURM_STEP_NUM_NODES", "SLURM_JOB_NUM_NODES", default=1)
+        if backend == "nccl" and nodes > 1 and not os.environ.get("NCCL_SOCKET_IFNAME"):
+            iface = pick_nccl_interface()
+            if iface:
+                os.environ["NCCL_SOCKET_IFNAME"] = iface
+            print(f"[dist] rank {rank}: {nodes} nodes, NCCL_SOCKET_IFNAME={iface}", flush=True)
         timeout = timedelta(seconds=_env_int("TIL_DIST_TIMEOUT_S", default=1800))
         # With a GPU offset, tell NCCL which GPU this rank uses. Without it NCCL assumed
         # GPU = local rank and DDP failed with "Expected tensor on cuda:1 but found tensor

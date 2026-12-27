@@ -1030,3 +1030,39 @@ from the library. Cost: the clean 2-GPU numbers this job was submitted for, afte
 pair and every triple of the four GPUs, so whichever GPU is hot, there are 2-GPU and
 3-GPU runs without it, and the telemetry says which those are. P2.3 to P2.5 stay open
 until it finishes.
+
+## 2026-12-26: M5 part 2, two nodes, first attempt (job 17675462): failed
+
+2 nodes x 2 H200 (`atl1-1-02-012-2-0` and `atl1-1-03-019-14-0`). Submitted 02:48,
+started 22:00 (19 h 12 min in the queue), ran 13 min 23 s. Files: `results/m5/nodes/`.
+
+**F5.4 Mistake: every run that spanned both nodes failed while the ranks were
+connecting.** The three one-node runs worked. All five two-node runs ended after about
+145 s with:
+
+    RuntimeError: Failed to initialize NCCL communicator ...
+    NCCL Last Error: ncclOsSocketPollConnect: connect to 172.27.71.174<33139>
+    returned No route to host, exceeded error retry count after 35 attempts
+
+What happened, in order:
+
+1. The first contact between ranks (the "rendezvous": rank 0 listens on an address, the
+   others connect) worked. It uses the address Slurm gives for the launching node.
+2. NCCL, the library that then carries the gradients, opens its own connections, and
+   chooses a network interface for them itself. It chose an InfiniBand address
+   (172.27.71.174). The nodes' host names resolve to a different network
+   (172.27.150.121 and 172.27.150.137).
+3. The other node could not reach that address, and NCCL gave up after 35 tries.
+
+So two networks connect these nodes, and only one of them was usable for this. I had
+never run across two nodes (M0 to M4 are all single-node), and nothing on one node
+exercises this path: on one node NCCL does not use the network at all.
+
+Fix: on a multi-node step, `til/dist.py` now finds the interface that carries the
+node's own host address and names it in `NCCL_SOCKET_IFNAME` before the process group
+is created, and prints every interface it saw. It is untested until the next job. The
+plan was resubmitted to `results/m5/nodes2`, with NCCL's own log switched on and a
+150 s limit on the two-node runs.
+
+What this job did measure, on one node: GPT-2 124M, 207k tokens per second on one GPU
+and DDP on two GPUs as listed in `results/m5/nodes/`.
