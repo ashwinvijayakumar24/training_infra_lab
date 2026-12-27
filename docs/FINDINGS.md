@@ -1066,3 +1066,95 @@ plan was resubmitted to `results/m5/nodes2`, with NCCL's own log switched on and
 
 What this job did measure, on one node: GPT-2 124M, 207k tokens per second on one GPU
 and DDP on two GPUs as listed in `results/m5/nodes/`.
+
+## 2026-12-26: M2 scaling, third run, on a healthy node (job 17704009)
+
+4 x H200 on node `atl1-1-03-019-14-0`. Waited 2 h 58 min, ran 25 min 17 s; all 63 runs
+exited 0. Plan: `configs/sessions/m2c.yaml`. Files: `results/m2/h200c/`, summary in
+`report.json` from `python -m til.bench.m2c_report`. No GPU reported thermal slowdown
+in any run (45 to 65 C, clocks 1,770 to 1,980 MHz), so every run counts as clean. Each
+2-GPU number is the median over all six pairs of GPUs, each 3-GPU number over all four
+triples, each 4-GPU number over two runs.
+
+**F2.7 DDP scaling on GPUs that are all healthy.** Tokens per second, with efficiency
+(tokens per second over N times the 1-GPU figure):
+
+| Configuration | 1 GPU | 2 GPUs | 3 GPUs | 4 GPUs |
+|---|---|---|---|---|
+| 124M, weak (16 sequences per GPU) | 211,193 | 397,362 (94%) | 589,839 (93%) | 780,212 (92%) |
+| 124M, strong (48 sequences in total) | 223,568 | 409,677 (92%) | 589,798 (88%) | 753,304 (84%) |
+| 30M, weak (64 sequences per GPU) | 482,490 | 932,512 (97%) | 1,387,484 (96%) | 1,841,357 (95%) |
+
+- Spread: the six pairs differ by at most 1.8% and the two 4-GPU runs by 0.2%. Which
+  GPUs are used does not matter on this node.
+- Against the earlier jobs: the same 124M weak configuration gave 65% on the node with
+  the throttled GPU (F2.4) and 67% in the first job (F2.3). The method did not change;
+  the node did.
+
+**F2.8 Where the missing 8% goes (124M, weak, 4 GPUs).** A step takes 77.4 ms on one
+GPU and 84.0 ms on four.
+
+| Run | Step | Tokens per second |
+|---|---|---|
+| 1 GPU | 77.4 ms | 211,193 |
+| 4 GPUs, gradient exchange off | 79.9 ms | 820,113 |
+| 4 GPUs, DDP | 84.0 ms | 780,212 |
+
+- The gradient exchange costs 4.1 ms per step, 5% (it shows up in the backward pass:
+  52 ms against 47 ms). For 124M parameters that is 498 MB of 32-bit gradients reduced
+  across four GPUs over NVLink.
+- Another 2.5 ms, 3%, is there even with the exchange off. Four processes share one
+  node's CPUs, memory and power, and each step still does one small all-reduce for the
+  loss and stop flag.
+- For the 30M model the exchange costs 1.4 ms of a 71 ms step, 2%.
+
+**F2.9 Strong scaling is lower because the work per GPU shrinks, not because DDP costs
+more.** At 4 GPUs each GPU gets 12 sequences and the step is 65.2 ms; at 1 GPU, 48
+sequences take 220 ms, which is 55 ms per 12 sequences. So a GPU given a quarter of the
+batch does not finish in a quarter of the time (fixed costs per step, and a large batch
+uses the GPU better: 223,568 tokens per second at 48 sequences against 211,193 at 16),
+and the 4 ms exchange is a larger share of a 65 ms step than of an 84 ms one.
+
+**F2.10 Verdicts.**
+
+| Prediction | Result |
+|---|---|
+| P2.3 weak efficiency at 4 GPUs is 90 to 97% for 124M and 355M | Holds for 124M (92%). 355M: only measured with a throttled GPU; job 17711382 is the clean run |
+| P2.4 strong efficiency at 4 GPUs is 75 to 90% for 124M, higher for 355M | Holds for 124M (84%). 355M: same |
+| P2.5 the 30M model is below 70% at 4 GPUs | Fails: 95%. See below |
+
+Why P2.5 was wrong: I reasoned that a small model has a short step, so fixed
+communication costs dominate. But at 64 sequences of 1,024 tokens the 30M model's step
+is 68 ms, nearly as long as the 124M model's at 16 sequences, and its gradients are a
+quarter the size, so the exchange is cheaper (1.4 ms). What decides efficiency is the
+ratio of exchange time to step time, and I had only thought about the denominator.
+The first two jobs "confirmed" the prediction with 50% and 69%, both artefacts of a
+throttled GPU. A wrong prediction that bad data agrees with is the most dangerous kind.
+
+The offset fix of F2.5 is confirmed: `fix_offset2_n2` (2 ranks on GPUs 2 and 3 by
+`TIL_GPU_OFFSET=2`) ran and matched the other pairs (393,117 tokens per second).
+
+## 2026-12-26: M5 part 2, two nodes, second attempt (job 17710658): failed differently
+
+2 nodes x 2 H200 (`atl1-1-02-012-2-0`, `atl1-1-02-012-23-0`). Started 38 s after
+submission, ran 2 min. Files: `results/m5/nodes2/`.
+
+**F5.5 The interface fix worked; two more mistakes were behind it.** NCCL's log shows
+it connecting over the Ethernet interface as intended (`Bootstrap: Using
+eno12399np0:172.27.150.121`) and then choosing InfiniBand for the data (`Using network
+IB`, five `mlx5` devices). So F5.4 is fixed. Each node has one Ethernet interface, four
+InfiniBand ones and a Docker bridge.
+
+1. *2 ranks, one per node:* `RuntimeError: Expected tensor on cuda:1 but found tensor on
+   cuda:0`. The same error as F2.5, from the same cause: the process group assumes that
+   rank r uses GPU r. Rank 1 is alone on the second node and uses that node's GPU 0. I
+   had fixed this only for the GPU-offset case. The process group is now always told
+   its GPU.
+2. *4 ranks:* `Multiple Ranks are using the same GPU`. Slurm had placed three ranks on
+   one node and one on the other, although the step asked for two per node. The job was
+   submitted with 4 tasks over 2 nodes and no tasks-per-node, and Slurm allocated CPUs
+   for 3 + 1 (24 and 8 CPUs). `submit.sh` now passes `--ntasks-per-node` for multi-node
+   jobs.
+
+Third attempt: job 17711375, to `results/m5/nodes3`. Three failures for one experiment
+is the cost of having no way to test multi-node code except in the queue.
