@@ -45,6 +45,13 @@ def _env_int(*names: str, default: int) -> int:
 def pick_device(local_rank: int) -> torch.device:
     if os.environ.get("TIL_DEVICE"):
         return torch.device(os.environ["TIL_DEVICE"])
+    # TIL_VISIBLE_GPUS="2,3" keeps only those positions of the job's GPU list, for runs of
+    # 2 or 3 ranks on chosen GPUs. It must act before the first CUDA call of the process,
+    # including is_available(), because the driver reads the list once.
+    if os.environ.get("TIL_VISIBLE_GPUS") and not torch.cuda.is_initialized():
+        have = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
+        want = [int(i) for i in os.environ["TIL_VISIBLE_GPUS"].split(",")]
+        os.environ["CUDA_VISIBLE_DEVICES"] = ",".join(have[i] if have != [""] else str(i) for i in want)
     if not torch.cuda.is_available():
         return torch.device("cpu")
     # Every rank sees all of the job's GPUs and takes the one matching its local rank,
@@ -74,7 +81,11 @@ def init_dist(want_group: bool) -> Dist:
         os.environ["RANK"], os.environ["WORLD_SIZE"] = str(rank), str(world)
         backend = "nccl" if device.type == "cuda" else "gloo"
         timeout = timedelta(seconds=_env_int("TIL_DIST_TIMEOUT_S", default=1800))
-        td.init_process_group(backend=backend, timeout=timeout)
+        # With a GPU offset, tell NCCL which GPU this rank uses. Without it NCCL assumed
+        # GPU = local rank and DDP failed with "Expected tensor on cuda:1 but found tensor
+        # on cuda:3" (docs/FINDINGS.md F2.4).
+        pin = {"device_id": device} if device.type == "cuda" and os.environ.get("TIL_GPU_OFFSET") else {}
+        td.init_process_group(backend=backend, timeout=timeout, **pin)
     return Dist(rank=rank, world=world, device=device, active=active)
 
 

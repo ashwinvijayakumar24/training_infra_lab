@@ -22,8 +22,8 @@ med = statistics.median
 
 
 def telemetry(run: Path) -> dict:
-    """Per GPU index: median and max temperature, median clock, share of samples throttled
-    for a reason other than "idle" (bit 0x1), over samples where the GPU was busy."""
+    """Per GPU index: median and max temperature, median clock, and share of samples with
+    thermal slowdown, over the samples where the GPU was busy (utilisation 50% or more)."""
     per: dict[int, list[tuple[float, float, float, int, float]]] = {}
     path = run / "gpu_telemetry.csv"
     if not path.exists():
@@ -42,8 +42,11 @@ def telemetry(run: Path) -> dict:
         out[idx] = {"samples_busy": len(busy), "temp_median": med([r[0] for r in busy]), "temp_max": max(r[0] for r in busy),
                     "power_median_w": med([r[1] for r in busy]), "clock_median_mhz": med([r[2] for r in busy]),
                     "clock_min_mhz": min(r[2] for r in busy),
-                    "throttled_share": sum(1 for r in busy if r[3] & ~0x1) / len(busy),
-                    "reasons_seen": sorted({hex(r[3]) for r in busy}), "was_busy": med([r[4] for r in rows]) >= 50}
+                    # bit 0x20 is "software thermal slowdown"; 0x4 is the power cap, which a
+                    # GPU at full speed also reports; 0x1 is idle
+                    "thermal_share": sum(1 for r in busy if r[3] & 0x20) / len(busy),
+                    "reasons_seen": sorted({hex(r[3]) for r in busy}),
+                    "was_busy": sum(1 for r in rows if r[4] >= 50) >= 3}
     return out
 
 

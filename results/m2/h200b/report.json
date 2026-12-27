@@ -1,0 +1,2851 @@
+{
+ "root": "results/m2/h200b",
+ "skip_steps": 15,
+ "runs": {
+  "g2_n4_nosync_r1": {
+   "tokens_per_s": 553628.090211552,
+   "step_ms": 118.37549640040379,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.382129000034183,
+     "backward": 46.511607003048994
+    },
+    "1": {
+     "forward": 47.24292519676965,
+     "backward": 66.53263199841604
+    },
+    "2": {
+     "forward": 27.368872999795713,
+     "backward": 46.432862800429575
+    },
+    "3": {
+     "forward": 27.363149003940634,
+     "backward": 46.32951999956276
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 9,
+     "temp_median": 39.19,
+     "temp_max": 40.78,
+     "power_median_w": 422.84,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1890.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 9,
+     "temp_median": 86.09,
+     "temp_max": 87.44,
+     "power_median_w": 321.98,
+     "clock_median_mhz": 1155.0,
+     "clock_min_mhz": 675.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 9,
+     "temp_median": 64.09,
+     "temp_max": 66.25,
+     "power_median_w": 434.52,
+     "clock_median_mhz": 1950.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 9,
+     "temp_median": 40.09,
+     "temp_max": 41.5,
+     "power_median_w": 390.93,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1875.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_n4_nosync_r2": {
+   "tokens_per_s": 725989.0981137633,
+   "step_ms": 90.2713279996533,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.660005397046916,
+     "backward": 46.52877619955689
+    },
+    "1": {
+     "forward": 33.391248603584245,
+     "backward": 53.33451759943273
+    },
+    "2": {
+     "forward": 27.673504396807402,
+     "backward": 46.49402699433267
+    },
+    "3": {
+     "forward": 27.538332401309162,
+     "backward": 46.32793539494742
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 7,
+     "temp_median": 40.28,
+     "temp_max": 41.0,
+     "power_median_w": 510.1,
+     "clock_median_mhz": 1920.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 7,
+     "temp_median": 86.16,
+     "temp_max": 88.47,
+     "power_median_w": 462.26,
+     "clock_median_mhz": 1560.0,
+     "clock_min_mhz": 1215.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 7,
+     "temp_median": 64.75,
+     "temp_max": 67.19,
+     "power_median_w": 515.68,
+     "clock_median_mhz": 1920.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 7,
+     "temp_median": 40.22,
+     "temp_max": 42.59,
+     "power_median_w": 490.18,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1905.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_n4_r1": {
+   "tokens_per_s": 532424.566746554,
+   "step_ms": 123.08973720064387,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.30974819860421,
+     "backward": 91.64552179863676
+    },
+    "1": {
+     "forward": 47.545735200401396,
+     "backward": 71.95333779673092
+    },
+    "2": {
+     "forward": 27.330399400671013,
+     "backward": 91.96919560199603
+    },
+    "3": {
+     "forward": 27.03293319500517,
+     "backward": 92.34958500019275
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 9,
+     "temp_median": 40.06,
+     "temp_max": 41.34,
+     "power_median_w": 448.71,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1950.0,
+     "throttled_share": 0.5555555555555556,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 10,
+     "temp_median": 86.64,
+     "temp_max": 88.75,
+     "power_median_w": 336.33000000000004,
+     "clock_median_mhz": 1117.5,
+     "clock_min_mhz": 810.0,
+     "throttled_share": 0.9,
+     "reasons_seen": [
+      "0x0",
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 9,
+     "temp_median": 63.47,
+     "temp_max": 65.66,
+     "power_median_w": 442.28,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1875.0,
+     "throttled_share": 0.5555555555555556,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 9,
+     "temp_median": 40.88,
+     "temp_max": 41.38,
+     "power_median_w": 442.47,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1950.0,
+     "throttled_share": 0.2222222222222222,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_n4_r2": {
+   "tokens_per_s": 549456.685456294,
+   "step_ms": 119.27418800187297,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.314991402090527,
+     "backward": 87.98570520011708
+    },
+    "1": {
+     "forward": 45.51485020201653,
+     "backward": 69.97849880426656
+    },
+    "2": {
+     "forward": 27.403655200032517,
+     "backward": 88.13272579864133
+    },
+    "3": {
+     "forward": 27.057411201531067,
+     "backward": 88.31161700072698
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 9,
+     "temp_median": 39.69,
+     "temp_max": 41.94,
+     "power_median_w": 458.79,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1950.0,
+     "throttled_share": 0.6666666666666666,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 10,
+     "temp_median": 86.75,
+     "temp_max": 88.53,
+     "power_median_w": 345.54999999999995,
+     "clock_median_mhz": 1132.5,
+     "clock_min_mhz": 825.0,
+     "throttled_share": 0.9,
+     "reasons_seen": [
+      "0x0",
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 9,
+     "temp_median": 64.16,
+     "temp_max": 65.97,
+     "power_median_w": 455.49,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1845.0,
+     "throttled_share": 0.7777777777777778,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 9,
+     "temp_median": 41.06,
+     "temp_max": 42.06,
+     "power_median_w": 437.18,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1965.0,
+     "throttled_share": 0.2222222222222222,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n1_gpu0_r1": {
+   "tokens_per_s": 222410.07363630814,
+   "step_ms": 294.66291219869163,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 112.31560639862437,
+     "backward": 178.43308559968136
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 24,
+     "temp_median": 44.485,
+     "temp_max": 46.56,
+     "power_median_w": 542.5,
+     "clock_median_mhz": 1905.0,
+     "clock_min_mhz": 1515.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 35,
+     "temp_median": 67.91,
+     "temp_max": 84.09,
+     "power_median_w": 94.22,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 35,
+     "temp_median": 52.81,
+     "temp_max": 56.59,
+     "power_median_w": 84.78,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 35,
+     "temp_median": 28.53,
+     "temp_max": 32.66,
+     "power_median_w": 77.17,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n1_gpu0_r2": {
+   "tokens_per_s": 222752.49721990334,
+   "step_ms": 294.2099451989634,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 112.43156580312643,
+     "backward": 178.3129874005681
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 23,
+     "temp_median": 43.94,
+     "temp_max": 46.41,
+     "power_median_w": 540.22,
+     "clock_median_mhz": 1890.0,
+     "clock_min_mhz": 1500.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 34,
+     "temp_median": 63.465,
+     "temp_max": 79.53,
+     "power_median_w": 91.17,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 34,
+     "temp_median": 53.81,
+     "temp_max": 57.34,
+     "power_median_w": 85.095,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 34,
+     "temp_median": 28.205,
+     "temp_max": 30.91,
+     "power_median_w": 77.055,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n1_gpu2_r1": {
+   "tokens_per_s": 222505.0022740723,
+   "step_ms": 294.5371984009398,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 112.04727459989954,
+     "backward": 179.0191884036176
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 34,
+     "temp_median": 29.295,
+     "temp_max": 35.06,
+     "power_median_w": 82.44999999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 34,
+     "temp_median": 60.515,
+     "temp_max": 63.16,
+     "power_median_w": 89.35499999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 24,
+     "temp_median": 67.795,
+     "temp_max": 70.72,
+     "power_median_w": 544.97,
+     "clock_median_mhz": 1755.0,
+     "clock_min_mhz": 1455.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 34,
+     "temp_median": 27.69,
+     "temp_max": 27.91,
+     "power_median_w": 76.92500000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n1_gpu2_r2": {
+   "tokens_per_s": 222014.12147423264,
+   "step_ms": 295.18843019905034,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 112.44635820330586,
+     "backward": 179.15791579871438
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 34,
+     "temp_median": 29.22,
+     "temp_max": 34.91,
+     "power_median_w": 82.46000000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 34,
+     "temp_median": 57.705,
+     "temp_max": 59.69,
+     "power_median_w": 87.815,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 24,
+     "temp_median": 69.795,
+     "temp_max": 72.5,
+     "power_median_w": 544.245,
+     "clock_median_mhz": 1755.0,
+     "clock_min_mhz": 1515.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 34,
+     "temp_median": 27.66,
+     "temp_max": 27.84,
+     "power_median_w": 76.92500000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n2_gpu0_r1": {
+   "tokens_per_s": 312051.1399031773,
+   "step_ms": 210.01685819937848,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 55.36865879839752,
+     "backward": 151.0130937967915
+    },
+    "1": {
+     "forward": 80.40255639643874,
+     "backward": 122.62911159778014
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 18,
+     "temp_median": 40.515,
+     "temp_max": 43.22,
+     "power_median_w": 469.625,
+     "clock_median_mhz": 1957.5,
+     "clock_min_mhz": 1890.0,
+     "throttled_share": 0.8333333333333334,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 18,
+     "temp_median": 86.72,
+     "temp_max": 92.44,
+     "power_median_w": 383.87,
+     "clock_median_mhz": 1260.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "2": {
+     "samples_busy": 31,
+     "temp_median": 53.25,
+     "temp_max": 57.91,
+     "power_median_w": 84.74,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 31,
+     "temp_median": 27.53,
+     "temp_max": 27.66,
+     "power_median_w": 76.9,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_strong_n2_gpu0_r2": {
+   "tokens_per_s": 315633.59360348474,
+   "step_ms": 207.63315859949216,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 55.51360760291573,
+     "backward": 147.4110354000004
+    },
+    "1": {
+     "forward": 83.09393119998276,
+     "backward": 120.60168139578309
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 17,
+     "temp_median": 39.81,
+     "temp_max": 42.75,
+     "power_median_w": 460.75,
+     "clock_median_mhz": 1950.0,
+     "clock_min_mhz": 1620.0,
+     "throttled_share": 0.9411764705882353,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 18,
+     "temp_median": 86.065,
+     "temp_max": 90.06,
+     "power_median_w": 369.06,
+     "clock_median_mhz": 1237.5,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "2": {
+     "samples_busy": 29,
+     "temp_median": 54.94,
+     "temp_max": 59.59,
+     "power_median_w": 85.44,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 29,
+     "temp_median": 27.56,
+     "temp_max": 27.69,
+     "power_median_w": 76.91,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n1_gpu0_r1": {
+   "tokens_per_s": 207665.94000993643,
+   "step_ms": 78.8959422003245,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 28.543620198615827,
+     "backward": 47.385156800737604
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 6,
+     "temp_median": 41.705,
+     "temp_max": 43.47,
+     "power_median_w": 543.69,
+     "clock_median_mhz": 1905.0,
+     "clock_min_mhz": 1785.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 66.265,
+     "temp_max": 73.91,
+     "power_median_w": 93.405,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 16,
+     "temp_median": 51.625,
+     "temp_max": 53.94,
+     "power_median_w": 84.195,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.59,
+     "temp_max": 28.75,
+     "power_median_w": 76.97999999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n1_gpu0_r2": {
+   "tokens_per_s": 206761.59115154145,
+   "step_ms": 79.24102300021332,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 28.631556796608493,
+     "backward": 47.48957460105885
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 6,
+     "temp_median": 41.55,
+     "temp_max": 42.88,
+     "power_median_w": 543.1949999999999,
+     "clock_median_mhz": 1897.5,
+     "clock_min_mhz": 1815.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 64.84,
+     "temp_max": 71.19,
+     "power_median_w": 91.985,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 16,
+     "temp_median": 53.56,
+     "temp_max": 54.19,
+     "power_median_w": 84.875,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.675,
+     "temp_max": 28.06,
+     "power_median_w": 76.955,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n1_gpu2_r1": {
+   "tokens_per_s": 207247.1903696576,
+   "step_ms": 79.05535399913788,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 28.584477797267027,
+     "backward": 47.33051699877251
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 16,
+     "temp_median": 29.545,
+     "temp_max": 33.12,
+     "power_median_w": 82.53,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 61.485,
+     "temp_max": 63.22,
+     "power_median_w": 90.01,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 6,
+     "temp_median": 65.89,
+     "temp_max": 67.09,
+     "power_median_w": 543.105,
+     "clock_median_mhz": 1875.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.47,
+     "temp_max": 27.5,
+     "power_median_w": 76.92,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n1_gpu2_r2": {
+   "tokens_per_s": 207214.53262955224,
+   "step_ms": 79.0678134013433,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 28.68370140204206,
+     "backward": 47.27610139816534
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 16,
+     "temp_median": 29.515,
+     "temp_max": 33.12,
+     "power_median_w": 82.53999999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 60.285,
+     "temp_max": 61.94,
+     "power_median_w": 88.98,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 6,
+     "temp_median": 67.56,
+     "temp_max": 69.59,
+     "power_median_w": 544.78,
+     "clock_median_mhz": 1897.5,
+     "clock_min_mhz": 1770.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.53,
+     "temp_max": 27.69,
+     "power_median_w": 76.92,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n2_gpu0_r1": {
+   "tokens_per_s": 306610.8795814548,
+   "step_ms": 106.87161539972294,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.46460400230717,
+     "backward": 75.71588440332562
+    },
+    "1": {
+     "forward": 38.600587798282504,
+     "backward": 64.3334447988309
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 9,
+     "temp_median": 40.53,
+     "temp_max": 41.38,
+     "power_median_w": 480.25,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 0.7777777777777778,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 9,
+     "temp_median": 85.84,
+     "temp_max": 88.44,
+     "power_median_w": 378.6,
+     "clock_median_mhz": 1305.0,
+     "clock_min_mhz": 675.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 21,
+     "temp_median": 52.53,
+     "temp_max": 56.09,
+     "power_median_w": 84.6,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 21,
+     "temp_median": 27.41,
+     "temp_max": 27.56,
+     "power_median_w": 76.9,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2_weak_n2_gpu0_r2": {
+   "tokens_per_s": 316943.43159849657,
+   "step_ms": 103.387534598005,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 27.474967201123945,
+     "backward": 72.33026459871326
+    },
+    "1": {
+     "forward": 37.37444019934628,
+     "backward": 62.41330720076803
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 7,
+     "temp_median": 40.25,
+     "temp_max": 41.5,
+     "power_median_w": 507.17,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1890.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 9,
+     "temp_median": 86.91,
+     "temp_max": 88.03,
+     "power_median_w": 390.87,
+     "clock_median_mhz": 1485.0,
+     "clock_min_mhz": 1155.0,
+     "throttled_share": 0.8888888888888888,
+     "reasons_seen": [
+      "0x0",
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 20,
+     "temp_median": 53.425,
+     "temp_max": 57.31,
+     "power_median_w": 84.88,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 20,
+     "temp_median": 27.5,
+     "temp_max": 27.59,
+     "power_median_w": 76.89,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_n4_nosync_r1": {
+   "tokens_per_s": 303399.13359620346,
+   "step_ms": 108.00294520158786,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.40446099685505,
+     "backward": 49.67163080291357
+    },
+    "1": {
+     "forward": 36.63300100015476,
+     "backward": 64.17488639999647
+    },
+    "2": {
+     "forward": 26.213457802077755,
+     "backward": 49.62771819846239
+    },
+    "3": {
+     "forward": 25.969440600601956,
+     "backward": 49.127888202201575
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 5,
+     "temp_median": 40.19,
+     "temp_max": 41.56,
+     "power_median_w": 479.82,
+     "clock_median_mhz": 1770.0,
+     "clock_min_mhz": 1695.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 6,
+     "temp_median": 86.985,
+     "temp_max": 87.53,
+     "power_median_w": 372.97,
+     "clock_median_mhz": 1215.0,
+     "clock_min_mhz": 1110.0,
+     "throttled_share": 0.8333333333333334,
+     "reasons_seen": [
+      "0x0",
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 6,
+     "temp_median": 65.515,
+     "temp_max": 67.66,
+     "power_median_w": 486.91499999999996,
+     "clock_median_mhz": 1920.0,
+     "clock_min_mhz": 1680.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 5,
+     "temp_median": 40.97,
+     "temp_max": 43.28,
+     "power_median_w": 459.03,
+     "clock_median_mhz": 1935.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_n4_nosync_r2": {
+   "tokens_per_s": 255541.6026828856,
+   "step_ms": 128.22960980120115,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.021543200477026,
+     "backward": 49.50138739950489
+    },
+    "1": {
+     "forward": 47.64327779994346,
+     "backward": 73.65166080126073
+    },
+    "2": {
+     "forward": 26.093393802875653,
+     "backward": 49.69210899726022
+    },
+    "3": {
+     "forward": 26.026630800333805,
+     "backward": 49.139922598260455
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 6,
+     "temp_median": 38.735,
+     "temp_max": 41.22,
+     "power_median_w": 435.28,
+     "clock_median_mhz": 1867.5,
+     "clock_min_mhz": 1770.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 6,
+     "temp_median": 86.455,
+     "temp_max": 88.34,
+     "power_median_w": 334.04,
+     "clock_median_mhz": 1207.5,
+     "clock_min_mhz": 705.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 6,
+     "temp_median": 65.22,
+     "temp_max": 68.0,
+     "power_median_w": 436.905,
+     "clock_median_mhz": 1860.0,
+     "clock_min_mhz": 1830.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 6,
+     "temp_median": 39.765,
+     "temp_max": 40.56,
+     "power_median_w": 414.485,
+     "clock_median_mhz": 1950.0,
+     "clock_min_mhz": 1905.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_n4_r1": {
+   "tokens_per_s": 260861.96528143284,
+   "step_ms": 125.6143261998659,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.102292200084776,
+     "backward": 92.20400660124142
+    },
+    "1": {
+     "forward": 38.54926480271388,
+     "backward": 79.84786679735407
+    },
+    "2": {
+     "forward": 26.180338000995107,
+     "backward": 92.37869300413877
+    },
+    "3": {
+     "forward": 25.841028802096844,
+     "backward": 92.6050968002528
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 5,
+     "temp_median": 40.62,
+     "temp_max": 40.91,
+     "power_median_w": 518.28,
+     "clock_median_mhz": 1830.0,
+     "clock_min_mhz": 1545.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 6,
+     "temp_median": 85.95,
+     "temp_max": 88.34,
+     "power_median_w": 410.5,
+     "clock_median_mhz": 1320.0,
+     "clock_min_mhz": 840.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 7,
+     "temp_median": 65.12,
+     "temp_max": 66.84,
+     "power_median_w": 477.85,
+     "clock_median_mhz": 1905.0,
+     "clock_min_mhz": 1620.0,
+     "throttled_share": 0.8571428571428571,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 6,
+     "temp_median": 40.315,
+     "temp_max": 42.06,
+     "power_median_w": 478.39,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1950.0,
+     "throttled_share": 0.8333333333333334,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_n4_r2": {
+   "tokens_per_s": 276034.472460151,
+   "step_ms": 118.70981079991907,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.10923339962028,
+     "backward": 85.73072720610071
+    },
+    "1": {
+     "forward": 35.567960201296955,
+     "backward": 76.3060380006209
+    },
+    "2": {
+     "forward": 26.10130340035539,
+     "backward": 86.07112020254135
+    },
+    "3": {
+     "forward": 25.823018205119297,
+     "backward": 86.17971460625995
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 6,
+     "temp_median": 40.89,
+     "temp_max": 41.75,
+     "power_median_w": 493.0,
+     "clock_median_mhz": 1905.0,
+     "clock_min_mhz": 1770.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 6,
+     "temp_median": 86.095,
+     "temp_max": 87.09,
+     "power_median_w": 387.49,
+     "clock_median_mhz": 1335.0,
+     "clock_min_mhz": 840.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 6,
+     "temp_median": 65.5,
+     "temp_max": 66.53,
+     "power_median_w": 496.90999999999997,
+     "clock_median_mhz": 1935.0,
+     "clock_min_mhz": 1815.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 6,
+     "temp_median": 41.11,
+     "temp_max": 42.53,
+     "power_median_w": 471.71500000000003,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1935.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n1_gpu0_r1": {
+   "tokens_per_s": 105628.43344749986,
+   "step_ms": 310.2195018000202,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 113.2769158022711,
+     "backward": 190.40448419982567
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 16,
+     "temp_median": 43.39,
+     "temp_max": 46.0,
+     "power_median_w": 546.505,
+     "clock_median_mhz": 1590.0,
+     "clock_min_mhz": 1380.0,
+     "throttled_share": 0.9375,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 28,
+     "temp_median": 66.675,
+     "temp_max": 81.66,
+     "power_median_w": 93.685,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 28,
+     "temp_median": 52.59,
+     "temp_max": 56.12,
+     "power_median_w": 84.58500000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 28,
+     "temp_median": 28.424999999999997,
+     "temp_max": 32.09,
+     "power_median_w": 77.12,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n1_gpu0_r2": {
+   "tokens_per_s": 105706.81438223967,
+   "step_ms": 309.98947600019164,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 113.20499839785043,
+     "backward": 190.74499960406683
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 16,
+     "temp_median": 43.045,
+     "temp_max": 45.22,
+     "power_median_w": 546.935,
+     "clock_median_mhz": 1552.5,
+     "clock_min_mhz": 1380.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 28,
+     "temp_median": 60.78,
+     "temp_max": 70.62,
+     "power_median_w": 89.27,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 28,
+     "temp_median": 52.5,
+     "temp_max": 53.84,
+     "power_median_w": 84.525,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 28,
+     "temp_median": 28.205,
+     "temp_max": 30.03,
+     "power_median_w": 77.07,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n1_gpu2_r1": {
+   "tokens_per_s": 105447.54740992088,
+   "step_ms": 310.75165620131884,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 113.72030040656682,
+     "backward": 190.97281220310833
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 28,
+     "temp_median": 29.375,
+     "temp_max": 34.66,
+     "power_median_w": 82.495,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 28,
+     "temp_median": 60.11,
+     "temp_max": 62.44,
+     "power_median_w": 88.80000000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 15,
+     "temp_median": 68.06,
+     "temp_max": 70.06,
+     "power_median_w": 549.36,
+     "clock_median_mhz": 1590.0,
+     "clock_min_mhz": 1365.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 28,
+     "temp_median": 27.605,
+     "temp_max": 27.78,
+     "power_median_w": 76.935,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n1_gpu2_r2": {
+   "tokens_per_s": 105375.85633348327,
+   "step_ms": 310.9630719991401,
+   "batch_size": 32,
+   "rank_ms": {
+    "0": {
+     "forward": 113.61902420176193,
+     "backward": 190.95318879990373
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 28,
+     "temp_median": 29.22,
+     "temp_max": 34.31,
+     "power_median_w": 82.44,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 28,
+     "temp_median": 56.22,
+     "temp_max": 57.75,
+     "power_median_w": 86.935,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 15,
+     "temp_median": 68.16,
+     "temp_max": 70.16,
+     "power_median_w": 546.19,
+     "clock_median_mhz": 1605.0,
+     "clock_min_mhz": 1395.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 28,
+     "temp_median": 27.56,
+     "temp_max": 27.78,
+     "power_median_w": 76.89500000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n2_gpu0_r1": {
+   "tokens_per_s": 153767.6245881751,
+   "step_ms": 213.10077519738115,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 52.99209699733183,
+     "backward": 153.00944199843798
+    },
+    "1": {
+     "forward": 72.64886040065903,
+     "backward": 133.35644199687522
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 12,
+     "temp_median": 39.205,
+     "temp_max": 42.41,
+     "power_median_w": 484.86,
+     "clock_median_mhz": 1935.0,
+     "clock_min_mhz": 1560.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 12,
+     "temp_median": 86.145,
+     "temp_max": 91.81,
+     "power_median_w": 396.75,
+     "clock_median_mhz": 1237.5,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 27,
+     "temp_median": 53.0,
+     "temp_max": 56.59,
+     "power_median_w": 84.59,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 27,
+     "temp_median": 27.5,
+     "temp_max": 27.66,
+     "power_median_w": 76.91,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_strong_n2_gpu0_r2": {
+   "tokens_per_s": 150653.91583350726,
+   "step_ms": 217.50513299775776,
+   "batch_size": 16,
+   "rank_ms": {
+    "0": {
+     "forward": 53.197178803384304,
+     "backward": 157.84430440107826
+    },
+    "1": {
+     "forward": 75.4049197974382,
+     "backward": 135.2179289999185
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 11,
+     "temp_median": 40.22,
+     "temp_max": 42.03,
+     "power_median_w": 483.37,
+     "clock_median_mhz": 1950.0,
+     "clock_min_mhz": 1575.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 11,
+     "temp_median": 86.59,
+     "temp_max": 91.31,
+     "power_median_w": 393.15,
+     "clock_median_mhz": 1365.0,
+     "clock_min_mhz": 600.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 26,
+     "temp_median": 54.06,
+     "temp_max": 58.31,
+     "power_median_w": 85.07499999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 26,
+     "temp_median": 27.5,
+     "temp_max": 27.66,
+     "power_median_w": 76.87,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n1_gpu0_r1": {
+   "tokens_per_s": 96854.67997453803,
+   "step_ms": 84.5803217991488,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 27.638817200204358,
+     "backward": 51.02187419543043
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 5,
+     "temp_median": 40.47,
+     "temp_max": 42.97,
+     "power_median_w": 550.96,
+     "clock_median_mhz": 1800.0,
+     "clock_min_mhz": 1740.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 63.595,
+     "temp_max": 70.56,
+     "power_median_w": 91.325,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 16,
+     "temp_median": 52.36,
+     "temp_max": 54.62,
+     "power_median_w": 84.565,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.66,
+     "temp_max": 29.22,
+     "power_median_w": 76.97999999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n1_gpu0_r2": {
+   "tokens_per_s": 96890.14726852327,
+   "step_ms": 84.5493606000673,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 27.627869599382393,
+     "backward": 51.04262579989154
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 4,
+     "temp_median": 40.845,
+     "temp_max": 41.78,
+     "power_median_w": 548.8399999999999,
+     "clock_median_mhz": 1747.5,
+     "clock_min_mhz": 1665.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 16,
+     "temp_median": 62.545,
+     "temp_max": 69.69,
+     "power_median_w": 90.57,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 16,
+     "temp_median": 52.83,
+     "temp_max": 55.0,
+     "power_median_w": 84.715,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 16,
+     "temp_median": 27.675,
+     "temp_max": 29.25,
+     "power_median_w": 76.985,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n1_gpu2_r1": {
+   "tokens_per_s": 96291.04706200087,
+   "step_ms": 85.07540680002421,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 27.732805596315302,
+     "backward": 51.189502407214604
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 17,
+     "temp_median": 29.06,
+     "temp_max": 32.47,
+     "power_median_w": 82.38,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 17,
+     "temp_median": 59.5,
+     "temp_max": 61.03,
+     "power_median_w": 88.61,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 4,
+     "temp_median": 67.345,
+     "temp_max": 67.72,
+     "power_median_w": 548.4,
+     "clock_median_mhz": 1807.5,
+     "clock_min_mhz": 1710.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 17,
+     "temp_median": 27.5,
+     "temp_max": 27.66,
+     "power_median_w": 76.89,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n1_gpu2_r2": {
+   "tokens_per_s": 96639.35806803107,
+   "step_ms": 84.7687749977922,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 27.652035202481784,
+     "backward": 51.06534919759724
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 17,
+     "temp_median": 29.12,
+     "temp_max": 32.62,
+     "power_median_w": 82.44,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 17,
+     "temp_median": 58.44,
+     "temp_max": 59.97,
+     "power_median_w": 87.98,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 4,
+     "temp_median": 66.66,
+     "temp_max": 67.38,
+     "power_median_w": 550.8199999999999,
+     "clock_median_mhz": 1807.5,
+     "clock_min_mhz": 1665.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 17,
+     "temp_median": 27.53,
+     "temp_max": 27.59,
+     "power_median_w": 76.89,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n2_gpu0_r1": {
+   "tokens_per_s": 160124.94374278275,
+   "step_ms": 102.3200983996503,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.52917140221689,
+     "backward": 68.67144360148814
+    },
+    "1": {
+     "forward": 30.286306596826762,
+     "backward": 65.35254360060208
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 6,
+     "temp_median": 40.25,
+     "temp_max": 41.97,
+     "power_median_w": 527.5350000000001,
+     "clock_median_mhz": 1935.0,
+     "clock_min_mhz": 1785.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 5,
+     "temp_median": 86.72,
+     "temp_max": 90.06,
+     "power_median_w": 529.91,
+     "clock_median_mhz": 1440.0,
+     "clock_min_mhz": 1140.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 22,
+     "temp_median": 53.425,
+     "temp_max": 56.66,
+     "power_median_w": 84.785,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 22,
+     "temp_median": 27.47,
+     "temp_max": 27.59,
+     "power_median_w": 76.86,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "g2m_weak_n2_gpu0_r2": {
+   "tokens_per_s": 153219.2758588726,
+   "step_ms": 106.93171540042385,
+   "batch_size": 8,
+   "rank_ms": {
+    "0": {
+     "forward": 26.27123159763869,
+     "backward": 74.05602520448156
+    },
+    "1": {
+     "forward": 32.490422602859326,
+     "backward": 67.94098679383751
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 5,
+     "temp_median": 41.16,
+     "temp_max": 41.91,
+     "power_median_w": 524.71,
+     "clock_median_mhz": 1920.0,
+     "clock_min_mhz": 1755.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 5,
+     "temp_median": 86.12,
+     "temp_max": 87.81,
+     "power_median_w": 458.56,
+     "clock_median_mhz": 1410.0,
+     "clock_min_mhz": 1230.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 20,
+     "temp_median": 53.36,
+     "temp_max": 56.44,
+     "power_median_w": 84.965,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 20,
+     "temp_median": 27.5,
+     "temp_max": 27.5,
+     "power_median_w": 76.88499999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n1_gpu0": {
+   "tokens_per_s": 478631.0809840544,
+   "step_ms": 68.46191420045216,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 26.627284198184498,
+     "backward": 39.27292300504632
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 14,
+     "temp_median": 42.67,
+     "temp_max": 44.81,
+     "power_median_w": 550.7149999999999,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1920.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 23,
+     "temp_median": 58.72,
+     "temp_max": 61.12,
+     "power_median_w": 88.43,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 23,
+     "temp_median": 50.44,
+     "temp_max": 51.41,
+     "power_median_w": 83.64,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 23,
+     "temp_median": 27.81,
+     "temp_max": 28.16,
+     "power_median_w": 76.99,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n1_gpu1": {
+   "tokens_per_s": 374659.47983719374,
+   "step_ms": 87.46075239905622,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 34.81351080117747,
+     "backward": 49.966855195816606
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 26,
+     "temp_median": 29.42,
+     "temp_max": 34.69,
+     "power_median_w": 82.52000000000001,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 18,
+     "temp_median": 86.69,
+     "temp_max": 88.28,
+     "power_median_w": 344.40999999999997,
+     "clock_median_mhz": 1350.0,
+     "clock_min_mhz": 960.0,
+     "throttled_share": 0.9444444444444444,
+     "reasons_seen": [
+      "0x0",
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "2": {
+     "samples_busy": 26,
+     "temp_median": 48.56,
+     "temp_max": 49.44,
+     "power_median_w": 82.85499999999999,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 26,
+     "temp_median": 27.56,
+     "temp_max": 27.66,
+     "power_median_w": 76.94,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n1_gpu2": {
+   "tokens_per_s": 477549.6405732274,
+   "step_ms": 68.61695039842743,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 26.803497204673477,
+     "backward": 39.28332999930717
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 23,
+     "temp_median": 28.06,
+     "temp_max": 28.38,
+     "power_median_w": 82.08,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 23,
+     "temp_median": 66.94,
+     "temp_max": 82.28,
+     "power_median_w": 93.79,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0",
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 14,
+     "temp_median": 66.285,
+     "temp_max": 67.66,
+     "power_median_w": 551.59,
+     "clock_median_mhz": 1942.5,
+     "clock_min_mhz": 1875.0,
+     "throttled_share": 0.9285714285714286,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 23,
+     "temp_median": 27.5,
+     "temp_max": 27.5,
+     "power_median_w": 76.86,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n1_gpu3": {
+   "tokens_per_s": 482343.21344292583,
+   "step_ms": 67.93502859945875,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 26.32978419715073,
+     "backward": 39.032100402982906
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 23,
+     "temp_median": 27.81,
+     "temp_max": 27.88,
+     "power_median_w": 82.02,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "1": {
+     "samples_busy": 23,
+     "temp_median": 59.69,
+     "temp_max": 62.19,
+     "power_median_w": 88.79,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "2": {
+     "samples_busy": 23,
+     "temp_median": 52.62,
+     "temp_max": 55.38,
+     "power_median_w": 84.41,
+     "clock_median_mhz": 345.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x1"
+     ],
+     "was_busy": false
+    },
+    "3": {
+     "samples_busy": 14,
+     "temp_median": 42.985,
+     "temp_max": 45.12,
+     "power_median_w": 530.3199999999999,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1980.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0"
+     ],
+     "was_busy": true
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n4": {
+   "tokens_per_s": 1330632.0004210079,
+   "step_ms": 98.5035681980662,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 26.6124455985846,
+     "backward": 68.69033380353358
+    },
+    "1": {
+     "forward": 38.02037620334886,
+     "backward": 57.23277080396656
+    },
+    "2": {
+     "forward": 26.575504202628508,
+     "backward": 68.83081019914243
+    },
+    "3": {
+     "forward": 26.426239998545498,
+     "backward": 69.11934060044587
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 20,
+     "temp_median": 40.53,
+     "temp_max": 43.0,
+     "power_median_w": 461.98,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1965.0,
+     "throttled_share": 0.3,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 20,
+     "temp_median": 86.675,
+     "temp_max": 87.38,
+     "power_median_w": 344.94000000000005,
+     "clock_median_mhz": 1200.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "2": {
+     "samples_busy": 20,
+     "temp_median": 64.88,
+     "temp_max": 66.38,
+     "power_median_w": 463.87,
+     "clock_median_mhz": 1965.0,
+     "clock_min_mhz": 1890.0,
+     "throttled_share": 0.55,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 19,
+     "temp_median": 42.25,
+     "temp_max": 44.22,
+     "power_median_w": 450.97,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1980.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0"
+     ],
+     "was_busy": true
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  },
+  "s30m_n4_nosync": {
+   "tokens_per_s": 1095128.2678523518,
+   "step_ms": 119.68643660075031,
+   "batch_size": 64,
+   "rank_ms": {
+    "0": {
+     "forward": 26.5421830030391,
+     "backward": 39.10616299544927
+    },
+    "1": {
+     "forward": 44.49585600523278,
+     "backward": 71.53573019895703
+    },
+    "2": {
+     "forward": 26.51420019683428,
+     "backward": 39.105739796650596
+    },
+    "3": {
+     "forward": 26.42153480264824,
+     "backward": 38.99758860061411
+    }
+   },
+   "gpus": {
+    "0": {
+     "samples_busy": 24,
+     "temp_median": 38.205,
+     "temp_max": 41.31,
+     "power_median_w": 380.385,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1965.0,
+     "throttled_share": 0.4166666666666667,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "1": {
+     "samples_busy": 24,
+     "temp_median": 86.575,
+     "temp_max": 88.25,
+     "power_median_w": 279.095,
+     "clock_median_mhz": 840.0,
+     "clock_min_mhz": 345.0,
+     "throttled_share": 1.0,
+     "reasons_seen": [
+      "0x20"
+     ],
+     "was_busy": true
+    },
+    "2": {
+     "samples_busy": 24,
+     "temp_median": 62.84,
+     "temp_max": 66.06,
+     "power_median_w": 366.355,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1950.0,
+     "throttled_share": 0.3333333333333333,
+     "reasons_seen": [
+      "0x0",
+      "0x4"
+     ],
+     "was_busy": true
+    },
+    "3": {
+     "samples_busy": 24,
+     "temp_median": 39.36,
+     "temp_max": 42.47,
+     "power_median_w": 342.24,
+     "clock_median_mhz": 1980.0,
+     "clock_min_mhz": 1980.0,
+     "throttled_share": 0.0,
+     "reasons_seen": [
+      "0x0"
+     ],
+     "was_busy": true
+    }
+   },
+   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+  }
+ },
+ "scaling": {
+  "g2": {
+   "strong": {
+    "n1": {
+     "by_gpu": {
+      "0": 222581.28542810574,
+      "2": 222259.56187415245
+     },
+     "best": 222752.49721990334
+    },
+    "n2_gpu0": {
+     "tokens_per_s": 313842.36675333104,
+     "min": 312051.1399031773,
+     "max": 315633.59360348474,
+     "eff_same_gpus": 0.7050061871771849,
+     "eff_best": 0.7044643060578193
+    },
+    "n4": {
+     "tokens_per_s": 540940.626101424,
+     "min": 532424.566746554,
+     "max": 549456.685456294,
+     "eff_mean_of_measured_gpus": 0.608015911063433,
+     "eff_best": 0.6071094969222751
+    },
+    "n4_nosync": {
+     "tokens_per_s": 639808.5941626576,
+     "sync_over_nosync": 0.8454725851398949
+    }
+   },
+   "weak": {
+    "n1": {
+     "by_gpu": {
+      "0": 207213.76558073895,
+      "2": 207230.86149960491
+     },
+     "best": 207665.94000993643
+    },
+    "n2_gpu0": {
+     "tokens_per_s": 311777.15558997565,
+     "min": 306610.8795814548,
+     "max": 316943.43159849657,
+     "eff_same_gpus": 0.7523080204545931,
+     "eff_best": 0.7506699355105072
+    },
+    "n4": {
+     "tokens_per_s": 540940.626101424,
+     "min": 532424.566746554,
+     "max": 549456.685456294,
+     "eff_mean_of_measured_gpus": 0.6526090468492883,
+     "eff_best": 0.6512149104416701
+    },
+    "n4_nosync": {
+     "tokens_per_s": 639808.5941626576,
+     "sync_over_nosync": 0.8454725851398949
+    }
+   }
+  },
+  "g2m": {
+   "strong": {
+    "n1": {
+     "by_gpu": {
+      "0": 105667.62391486976,
+      "2": 105411.70187170207
+     },
+     "best": 105706.81438223967
+    },
+    "n2_gpu0": {
+     "tokens_per_s": 152210.77021084118,
+     "min": 150653.91583350726,
+     "max": 153767.6245881751,
+     "eff_same_gpus": 0.7202337128989884,
+     "eff_best": 0.7199666885260657
+    },
+    "n4": {
+     "tokens_per_s": 268448.21887079196,
+     "min": 260861.96528143284,
+     "max": 276034.472460151,
+     "eff_mean_of_measured_gpus": 0.6358941546511936,
+     "eff_best": 0.6348886314463925
+    },
+    "n4_nosync": {
+     "tokens_per_s": 279470.3681395445,
+     "sync_over_nosync": 0.9605605798492061
+    }
+   },
+   "weak": {
+    "n1": {
+     "by_gpu": {
+      "0": 96872.41362153065,
+      "2": 96465.20256501596
+     },
+     "best": 96890.14726852327
+    },
+    "n2_gpu0": {
+     "tokens_per_s": 156672.1098008277,
+     "min": 153219.2758588726,
+     "max": 160124.94374278275,
+     "eff_same_gpus": 0.8086518336010887,
+     "eff_best": 0.808503827363496
+    },
+    "n4": {
+     "tokens_per_s": 268448.21887079196,
+     "min": 260861.96528143284,
+     "max": 276034.472460151,
+     "eff_mean_of_measured_gpus": 0.6942472555671033,
+     "eff_best": 0.6926612933274042
+    },
+    "n4_nosync": {
+     "tokens_per_s": 279470.3681395445,
+     "sync_over_nosync": 0.9605605798492061
+    }
+   }
+  }
+ }
+}
