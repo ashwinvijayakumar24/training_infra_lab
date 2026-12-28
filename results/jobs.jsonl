@@ -29,3 +29,4 @@
 {"job_id": "17711375", "submit_unix": 1798342864, "gpu": "h200", "ngpus": 2, "time": "00:30:00", "args": "til.bench.session configs/sessions/m5_nodes.yaml"}
 {"job_id": "17711382", "submit_unix": 1798342907, "gpu": "h200", "ngpus": 4, "time": "00:30:00", "args": "til.bench.session configs/sessions/m2d.yaml"}
 {"job_id": "17717516", "submit_unix": 1798351939, "gpu": "h200", "ngpus": 2, "time": "00:30:00", "args": "til.bench.session configs/sessions/m5_nodes.yaml"}
+{"job_id": "17738118", "submit_unix": 1798388065, "gpu": "h200", "ngpus": 2, "time": "00:30:00", "args": "til.bench.session configs/sessions/m5_nodes.yaml"}

@@ -1267,3 +1267,74 @@ The 150 s limit from F5.6 did its job: the hang cost 195 s, not the whole alloca
 Fifth attempt: job 17738118, to `results/m5/nodes5`. Its plan adds two steps that make
 NCCL use plain TCP sockets over Ethernet, as a fallback if InfiniBand fails again and
 as a measurement of what InfiniBand is worth if it works.
+
+## 2026-12-28: M5 part 2, two nodes, fifth attempt (job 17738118): it ran
+
+2 nodes x 2 H200 (`atl1-1-02-012-23-0`, `atl1-1-03-019-14-0`, different racks). Waited
+25 h 47 min, the longest wait of the project; ran 15 min 39 s. Files:
+`results/m5/nodes5/`. All eleven steps started. Nine finished. The two that used plain
+sockets were working but too slow for the 150 s limit, which is why Slurm lists the job
+as failed. 124M model, 16 sequences per GPU, unless stated.
+
+**F5.8 Training across two nodes works, and the kind of network decides everything.**
+The three fixes of F5.7 held: the ranks met through the shared file wherever Slurm put
+rank 0, and NCCL was offered five InfiniBand cards on one node and four on the other
+and connected (`Using network IB`, channels `via NET/IB/0/GDRDMA`: data goes from GPU
+memory to the network card directly).
+
+| Run | Step | Tokens per second |
+|---|---|---|
+| 2 GPUs, one node, NVLink (healthy node) | 82.6 ms | 396,888 |
+| 2 GPUs, one per node, InfiniBand | 152 and 200 ms | 215,318 and 164,266 |
+| 2 GPUs, one per node, TCP sockets over Ethernet | 4,127 ms | 7,940 |
+| 4 GPUs, one node, NVLink (F2.7, another job) | 84.0 ms | 780,212 |
+| 4 GPUs, two per node, InfiniBand | 197 ms | 341,867 |
+| 4 GPUs, two per node, TCP sockets over Ethernet | 5,883 ms | 11,140 |
+| 4 GPUs, two per node, InfiniBand, 30M model, 64 sequences | 181 ms | 732,878 |
+| 4 GPUs, two per node, InfiniBand, FSDP2 | 286 ms | 231,013 |
+
+- *P5.3 holds:* 2 nodes x 2 GPUs took 197 ms per step against 84 ms for 4 GPUs on one
+  node. But see the next point before quoting the size of the gap.
+- *The InfiniBand numbers are not clean.* The job's first node is the one from F2.4,
+  and its GPU 0 was thermally throttled again (86 to 89 C, clock down to 345 to 1,320
+  MHz; alone it gave 160,392 tokens per second where 212,000 is normal). Rank 0 ran on
+  it in every two-node step. Its forward pass took 36 to 56 ms where the healthy ranks
+  took 27 ms, and they waited for it. So each InfiniBand step is network cost plus an
+  unknown amount of throttling. A rough separation for the first 2-GPU run: the
+  throttled GPU alone, at about the same clock, takes 102 ms per step, and the
+  two-node step is 152 ms, so the exchange over InfiniBand costs on the order of 50
+  ms for 498 MB of gradients, against about 5 ms over NVLink. That is an estimate from
+  two runs with a drifting GPU, not a measurement.
+- *The socket numbers are clean, and they are the finding.* With multi-second steps
+  the GPU cooled and rank 0's forward pass was 27.3 ms, the healthy figure. The
+  gradient exchange took 4,095 ms of a 4,127 ms step: 99% of the time is network.
+  498 MB each way in about 4 s is roughly 1 gigabit per second, the speed of the
+  nodes' Ethernet. Training was 50 times slower than on one node. The same code, same
+  GPUs and same model differ by a factor of 27 between the two networks.
+- *The 30M model* crosses nodes better, as F2.10 predicts: its gradients are a quarter
+  the size, and it reached 732,878 tokens per second (one node: 1,841,357), even with
+  the throttled GPU.
+- *FSDP2 across nodes* was slower than DDP (286 against 197 ms). It moves weights as
+  well as gradients over the network: each block's weights are gathered twice per step.
+- The warm-up step worked: data loading was 0.4 ms on both nodes. One 2-GPU one-node
+  run landed on the healthy node (396,888) and the repeat on the throttled one
+  (162,831), which shows again that a session cannot assume where a step runs.
+
+What I would do with another allocation: check GPU health first and put rank 0
+elsewhere, to get a clean InfiniBand figure. I am not resubmitting. The wait was 26
+hours, the question (is crossing nodes slower, and why) is answered, and the size of
+the InfiniBand cost is bracketed.
+
+**F5.9 M5 verdicts.**
+
+| Prediction | Result |
+|---|---|
+| P5.1 resume on a different GPU count matches to about 1e-3, not bit for bit | Holds (F5.1) |
+| P5.2 `torch.compile` gives 10 to 30% | Fails in the good direction: 88% (F5.2) |
+| P5.3 2 nodes x 2 GPUs is slower per step than 4 GPUs on one node | Holds: 197 against 84 ms, part of it a throttled GPU (F5.8) |
+
+M5 is closed, and with it the project. Two-node training took five submissions and
+about 47 hours of queue time for under an hour of running. The causes, in order: an
+unreachable network interface (F5.4), a wrong GPU assignment and an uneven task
+placement (F5.5), a wrong meeting address (F5.6), the same again plus mismatched
+network cards (F5.7). None could be reproduced on one node.
