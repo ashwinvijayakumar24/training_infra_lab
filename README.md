@@ -1,206 +1,264 @@
-# Training infrastructure lab
+# Training Infrastructure Lab
 
-A GPT trained from scratch, built to learn distributed training infrastructure by
-measuring it. The trainer runs on one GPU, on several with data-parallel training
-(PyTorch DDP), and on several with sharded training (FSDP2). It is then killed on
-purpose, in several ways, to see what a failure costs.
+[![CI](https://github.com/ashwinvijayakumar24/training_infra_lab/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinvijayakumar24/training_infra_lab/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
-Every experiment had a prediction written before the run
-([docs/PREDICTIONS.md](docs/PREDICTIONS.md)). Every result, including failed runs and
-my own mistakes, is in the append-only log [docs/FINDINGS.md](docs/FINDINGS.md), under
-the finding numbers (F1.1, F2.7 and so on) quoted below. Raw files for every run are
-in `results/`.
+A GPT trained from scratch, built to learn how distributed training works and
+where its time, memory and failures come from. It starts as a single-GPU
+trainer and grows: data-parallel training on 1, 2 and 4 GPUs (PyTorch DDP),
+sharded training (FSDP2), checkpoints that survive being killed mid-write, a
+job that resubmits itself when the cluster preempts it, and training across two
+nodes.
 
-All runs used NVIDIA H200 GPUs on a shared Slurm cluster, PyTorch 2.15, and the
-TinyStories dataset. Sequences are 1,024 tokens. "124M", "355M" and so on are the
-models' parameter counts.
+I ran it on NVIDIA H200 GPUs on a shared Slurm cluster. Every experiment had a
+prediction written down before the run. Seven of the predictions were wrong, and
+much of the work here is finding out why.
 
-## The six questions, answered
+**Short on time?** Read the [results](#results), then [the bugs](#bugs-worth-reading-about).
+**Want the full story?** Read the [write-up](docs/WRITEUP.md).
 
-### 1. How do you time GPU code correctly?
+## Results
 
-A call to the GPU returns as soon as the work is queued, not when it is done. A plain
-wall clock therefore measures queueing, and the real time lands on whichever line first
-needs a result back (F1.1, `results/m1/h200/timing_*`).
+Each row links to its evidence. Most numbers are single runs on a preemptible
+cluster queue; see [limits](#limits).
 
-| Section | Plain wall clock | Waiting for the GPU at each edge |
+| What I built or measured | What it showed | Evidence |
 |---|---|---|
-| Forward | 2.4 ms | 26.4 ms |
-| Backward | 4.0 ms | 39.3 ms |
-| Reading the loss value | 58.3 ms | 0.04 ms |
+| Three ways to time a step | A plain wall clock put 85% of the step on the line that reads the loss. The real split is 26 ms forward, 39 ms backward | [F1.1](docs/FINDINGS.md), [runs](results/m1/h200) |
+| DDP gradient check | The 4-GPU gradient matches one large batch to 1e-5. Three ordinary mistakes each break it by 5%, silently | [F2.1, F2.2](docs/FINDINGS.md), [runs](results/m2/h200) |
+| DDP scaling on 4 GPUs | 92% efficiency for a 124M model with a fixed batch per GPU, 84% with a fixed total batch | [F2.7](docs/FINDINGS.md), [report](results/m2/h200c/report.json) |
+| FSDP2 against DDP | Memory held per GPU falls from 16 bytes per parameter to 16/N. For a 1.56B model on 4 GPUs, peak memory fell by 19.8 GB per GPU | [F3.2, F3.3](docs/FINDINGS.md), [report](results/m3/h200/report.json) |
+| Atomic, checksummed checkpoints | Killed at five points inside a write, and with one bit flipped, a restart always found a valid checkpoint | [F4.3, F4.4](docs/FINDINGS.md), [runs](results/m4/h200) |
+| Exact resume | Killed at step 150 and resumed from step 100, the run matched an uninterrupted one to the last bit over 200 steps, with DDP and with FSDP2 | [F1.12, F4.5](docs/FINDINGS.md) |
+| Self-resubmitting job | Preempted at step 2,547 of 12,000, it stopped, requeued itself, resumed on another node and lost no steps | [F4.8](docs/FINDINGS.md), [runs](results/m4/preempt) |
+| Resume on fewer GPUs | A checkpoint from 4 GPUs resumed on 2; the first step agreed to 2.7e-8 | [F5.1](docs/FINDINGS.md), [runs](results/m5/h200) |
+| `torch.compile` | 1.88× the tokens per second and 38% less peak memory, for 33 s of compile time | [F5.2](docs/FINDINGS.md) |
+| Two nodes | Works over InfiniBand. Over the nodes' 1-gigabit Ethernet the same job is 50× slower | [F5.8](docs/FINDINGS.md), [runs](results/m5/nodes5) |
 
-Read naively, the left column says "reading the loss is 85% of the step", which is
-false. Two methods are correct and agree to 0.3 ms: wait for the GPU at each section
-edge (costs 1.5% of throughput), or place timing markers in the GPU's own queue.
+*Efficiency* is tokens per second on N GPUs divided by N times the 1-GPU figure.
+Sequences are 1,024 tokens of TinyStories. "124M", "355M" and so on are parameter
+counts.
 
-Three more lessons came from getting it wrong first:
+### Timing: the wall clock blames the wrong line
 
-- **Check the hardware before trusting a number.** One GPU on one node was thermally
-  throttled and ran 22% slower. It made 4-GPU scaling look like 65% when it was 92%
-  (F2.4, F2.7). Every run now records each GPU's temperature, clock and throttle
-  reason.
-- **Two identical GPU runs do not agree** bit for bit with default settings (F1.9), so
-  "the resumed run matches" needs a fully repeatable model, which costs 25% of
-  throughput (F1.12).
-- **Warm-up matters outside the GPU too.** Data loading was slow for the first minutes
-  of a job because the file cache was cold (F1.2, F1.10).
+A call to the GPU returns as soon as the work is queued, not when it is done. A
+plain timer therefore measures queueing, and the real time lands on whichever
+line first needs a result back. Waiting for the GPU at the edge of each section
+gives the true split, at a cost of 1.5% of throughput.
 
-### 2. Why does data-parallel training match one large batch, and when does it not?
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/timing_dark.svg">
+  <img alt="Milliseconds per step by section. Forward: 2.4 by wall clock, 26.4 synchronised. Backward: 4.0 and 39.3. Loss read: 58.3 and 0.04." src="docs/figures/timing_light.svg">
+</picture>
 
-The loss is a mean over sequences, so its gradient is the mean of the per-sequence
-gradients. A mean of 64 equals the mean of four means of 16, if the four groups are the
-same size. DDP computes each group's mean gradient on its own GPU and averages them.
+### Scaling: what decides DDP efficiency
 
-Measured element by element against one GPU holding all 64 sequences (F2.1,
-`results/m2/h200`): the 4-GPU gradient differs by 1.0e-5 relative for the 124M model.
-Splitting the batch into four pieces on a single GPU, with no DDP at all, gives the
-same 1.0e-5. The difference is floating-point summation order, not communication.
+Efficiency is set by the time to exchange gradients divided by the time of a
+step. The exchange costs 4.1 ms of an 84 ms step for the 124M model (5%), and
+9.5 ms of a 94 ms step for the 355M model (10%), because its gradients are 2.85
+times larger. I had predicted the opposite order: that the small model would
+scale worst and the large one best.
 
-It stops matching when the "equal groups" condition is broken (F2.2). Each of these
-gave an error of about 5%, roughly 5,000 times larger, with no warning:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/scaling_dark.svg">
+  <img alt="Scaling efficiency on 4 GPUs. 30M model weak 95%. 124M model weak 92%, strong 84%. 355M model weak 88%, strong 76%." src="docs/figures/scaling_light.svg">
+</picture>
 
-| Break | Why |
-|---|---|
-| Unequal batch sizes per GPU | Each GPU's mean gets equal weight, so sequences on small GPUs count for more |
-| Different numbers of counted tokens per GPU | The same, per token; typical with padding |
-| Dropout | Each GPU draws its own random mask (not a bug, but not the same sample) |
+### One hot GPU sets the pace for all four
 
-### 3. Strong scaling against weak scaling
+The first two scaling jobs gave 65 to 67%. One GPU on that node was thermally
+throttled and ran 22% slower. Every step ends in an exchange that waits for the
+slowest GPU, so all four ran at its speed. The same configuration on a healthy
+node gave 92%. Every run now records each GPU's temperature, clock and throttle
+reason.
 
-Weak scaling keeps the batch per GPU fixed, so N GPUs do N times the work per step.
-Strong scaling keeps the total batch fixed, so each GPU gets 1/N of it. Efficiency is
-tokens per second on N GPUs divided by N times the 1-GPU figure. On a node with four
-healthy GPUs (F2.7, F2.11; `results/m2/h200c`, `results/m2/h200d`):
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/throttle_dark.svg">
+  <img alt="Weak scaling efficiency on 4 GPUs for the 124M model. Node with one hot GPU 65%. Node with four healthy GPUs 92%." src="docs/figures/throttle_light.svg">
+</picture>
 
-| Efficiency at 4 GPUs | Weak | Strong |
-|---|---|---|
-| 30M model | 95% | not run |
-| 124M model | 92% | 84% |
-| 355M model | 88% | 76% |
+### FSDP2: what it shards and what it does not
 
-- **Efficiency is set by gradient-exchange time divided by step time.** The exchange
-  costs 4.1 ms of an 84 ms step for 124M (5%) and 9.5 ms of a 94 ms step for 355M
-  (10%), measured by running the same 4-GPU job with the exchange switched off (F2.8).
-- **Strong scaling is lower because the work per GPU shrinks.** A GPU given a quarter
-  of the batch does not finish in a quarter of the time, and the exchange is a larger
-  share of the shorter step (F2.9).
-- I predicted the small model would scale worst and the large one best. Both were
-  wrong, for the reason in the first bullet (F2.10, F2.12).
+FSDP2 cuts the weights, the gradients and the optimizer's running averages into
+N parts, one per GPU. It does not shard activations, so the saving is the same
+at every batch size: it helps when the model is too large for the GPU, not when
+the batch is. On two cool GPUs it was 3 to 8% slower than DDP at 8 sequences per
+GPU and 11 to 34% slower at 4.
 
-### 4. What does FSDP shard, and what does the saving cost?
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/fsdp_memory_dark.svg">
+  <img alt="Bytes per parameter held on each GPU between steps. One GPU 16. DDP default 20. DDP with bucket view 16. FSDP2 on 2 GPUs 8. FSDP2 on 4 GPUs 4." src="docs/figures/fsdp_memory_light.svg">
+</picture>
 
-FSDP2 cuts the weights, the gradients and the optimizer's running averages into N
-parts, one per GPU. It does not shard activations. Before a block runs, its weights
-are gathered whole from all GPUs, used, and released. Between steps (F3.2,
-`results/m3/h200`):
+### Two nodes: the link decides everything
 
-| | Bytes per parameter held on each GPU |
-|---|---|
-| One GPU | 16 (4 weight + 4 gradient + 8 AdamW averages) |
-| DDP, default | 20 (plus a gradient-sized communication buffer) |
-| DDP, `gradient_as_bucket_view=True` | 16 |
-| FSDP2, N GPUs | 16 / N |
+Between nodes, the gradient exchange leaves NVLink for the network. Over the
+nodes' Ethernet, 99% of every step was the exchange. The InfiniBand figure
+includes a throttled GPU, so it brackets the cost and does not measure it; my
+estimate is about 50 ms per exchange against 5 ms over NVLink.
 
-- **Saving:** for GPT-2 XL (1.56 billion parameters) on 4 GPUs, peak memory per GPU
-  fell by 19.80 GB. The formula that fits to 0.01 GB is 16P - 12P/N minus the
-  weights that are whole at the peak (F3.3). My predicted formula was wrong.
-- **The saving does not depend on batch size** (F3.4). FSDP2 helps when the model is
-  too large for the GPU, not when the batch is.
-- **Cost:** on two cool GPUs FSDP2 was 3 to 8% slower than DDP at 8 sequences per GPU
-  and 11 to 34% slower at 4, because its extra gathers are a fixed cost per step
-  (F3.7).
-- **Checkpoints** are the same size either way, 9.3 GB for 774M parameters. FSDP2
-  writes one file per rank (F3.8).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/network_dark.svg">
+  <img alt="Step time for DDP on 2 GPUs. NVLink on one node 83 ms. InfiniBand across two nodes 152 ms with one GPU throttled. Ethernet sockets across two nodes 4,127 ms." src="docs/figures/network_light.svg">
+</picture>
 
-### 5. What must a checkpoint contain for an exact resume?
+### Failure: why one dead process ends the whole job
 
-Weights, optimizer state, the learning-rate schedule's position, the step counter, the
-random-number state of every rank, and the configuration. The data position needs no
-saving here because each batch is chosen from (seed, step). With all of that, a run
-killed at step 150 and resumed from step 100 matched an uninterrupted run to the last
-bit on all 200 steps, on one GPU (F1.12) and on two with DDP and with FSDP2 (F4.5).
+The gradient exchange returns only when every process has contributed. A dead
+process never does, and the survivors are not told. They wait inside a C library
+call, where they cannot even handle a polite stop signal.
 
-Two more things make a checkpoint trustworthy (`results/m4/h200`):
-
-- **Atomic writes.** Files go into a temporary directory that is renamed at the end. A
-  process killed at any of five points inside the write left the previous checkpoint
-  as the newest valid one (F4.3).
-- **Checksums.** One flipped bit in a 181 MB shard file was caught, and the loader
-  fell back to the previous checkpoint. PyTorch's distributed checkpoint format has no
-  checksum of its own (F4.4).
-
-A checkpoint saved on 4 GPUs also resumed on 2. The first step after it agreed with
-the 4-GPU run to 2.7e-8 (F5.1, `results/m5/h200`).
-
-### 6. Why does one dead process end the whole job?
-
-The gradient exchange is a collective operation: it returns only when every process
-has contributed. A dead process never does, and the survivors are not told. They wait
-inside a C library call, where they cannot even handle a polite stop signal (F4.1).
-
-| Launcher | What happened after one of two processes was killed |
+| Launcher | After one of two processes was killed |
 |---|---|
 | `srun`, cluster default | The survivor hung, holding its GPU, until a 119 s limit I had set |
 | `srun --kill-on-bad-exit=1` | Slurm killed the survivor after 30.7 s |
 | `torchrun` | Killed the survivor after 31.1 s |
 
-So the job has to die, because the alternative is a job that never ends. Recovery is
-a restart from a checkpoint. A crash cost 39 to 49 s plus the steps since the last
-checkpoint. A planned stop, where the processes agree on a stop step through a flag
-carried in an all-reduce they already do, cost 9 to 10 s and no steps (F4.2, F4.6).
+A crash cost 39 to 49 s plus the steps since the last checkpoint. A planned
+stop, where the processes agree on a stop step through a flag carried in an
+exchange they already do, cost 9 to 10 s and no steps
+([F4.1, F4.2, F4.6](docs/FINDINGS.md)).
 
-End to end on the real preemptible queue: a job received the warning signal, stopped
-both processes at step 2,547, resubmitted itself, resumed on a different node 48
-minutes later with no steps lost, and finished all 12,000 steps (F4.8,
-`results/m4/preempt`).
+### What did not go as predicted
 
-## Stretch results
+- **The small model scaled best, not worst.** Predicted under 70% for the 30M
+  model on 4 GPUs; measured 95%. Two bad runs had appeared to confirm the
+  prediction ([F2.10](docs/FINDINGS.md)).
+- **The larger model scaled worse, not better.** 88% for 355M against 92% for
+  124M ([F2.11](docs/FINDINGS.md)).
+- **My formula for FSDP2's memory saving was wrong** by 12 to 36%. The peak is
+  at the start of the backward pass, when no gradient exists yet
+  ([F3.3](docs/FINDINGS.md)).
+- **Keeping FSDP2's weights whole after the forward pass cost more memory than
+  predicted and was not faster** ([F3.5](docs/FINDINGS.md)).
+- **A killed job did not end "within seconds".** It took 31 s, because a blocked
+  process cannot be asked to stop ([F4.1](docs/FINDINGS.md)).
+- **The first exact-resume test failed.** Two identical GPU runs do not agree
+  bit for bit by default, so the test could not tell a lossy checkpoint from
+  ordinary GPU arithmetic. A fully repeatable model fixes it and costs 25% of
+  throughput ([F1.6, F1.9, F1.12](docs/FINDINGS.md)).
+- **`torch.compile` gave 88%, not 10 to 30%** ([F5.2](docs/FINDINGS.md)).
 
-- **`torch.compile`** gave 1.88 times the throughput (390,000 against 207,000 tokens
-  per second for the 124M model) and 38% lower peak memory, for about 33 s of
-  compilation, repaid after about 900 steps (F5.2).
-- **Two nodes** (F5.8, `results/m5/nodes5`). Training across two nodes works, and the
-  network between them decides the speed. For the 124M model on 2 GPUs:
+## Bugs worth reading about
 
-  | Link between the two GPUs | Step | Tokens per second |
-  |---|---|---|
-  | NVLink, same node | 83 ms | 396,888 |
-  | InfiniBand, two nodes | 152 to 200 ms | 164,000 to 215,000 |
-  | TCP sockets over 1-gigabit Ethernet, two nodes | 4,127 ms | 7,940 |
+- **Wrong numbers that agreed with a wrong prediction.** A throttled GPU made
+  scaling look poor in exactly the way I had predicted for the small model.
+  Finding it took per-GPU timing and temperature in every step record
+  ([F2.3, F2.4](docs/FINDINGS.md)).
+- **Five submissions to train across two nodes.** An unreachable network
+  interface, a library that assumed GPU number equals process number, an uneven
+  process placement, two wrong guesses about where the first process runs, and
+  an InfiniBand card paired with an Ethernet card. None could be reproduced on
+  one node ([F5.4 to F5.8](docs/FINDINGS.md)).
+- **A job that hung for 19 minutes without an error,** then did what it was
+  built to do at its time limit and resubmitted itself to hang again
+  ([F5.6](docs/FINDINGS.md)).
+- **A Slurm flag that broke the first multi-GPU job.** With
+  `srun --gpus-per-task=1` every process sees one GPU and calls it `cuda:0`, and
+  NCCL failed when the processes connected ([F0.16](docs/FINDINGS.md)).
+- **Slow data loading that was the file cache,** first on one node and later,
+  the same mistake again, on the second node of a two-node job
+  ([F1.2, F5.7](docs/FINDINGS.md)).
 
-  Over Ethernet, 99% of each step was the gradient exchange. The InfiniBand rows
-  include a thermally throttled GPU on one node, so they bracket the cost and do not
-  measure it; my estimate is about 50 ms per exchange against 5 ms over NVLink.
+## Architecture
 
-## What went wrong
+```mermaid
+flowchart TD
+    J[Slurm job script<br/>traps the preemption signal, resubmits itself] --> S[Session runner<br/>runs a plan of steps, time limits, retries, GPU telemetry]
+    S --> L[srun or torchrun<br/>one process per GPU]
+    L --> R0[Rank 0]
+    L --> RN[Rank N]
+    subgraph one[Inside each process]
+      D[Data<br/>batch chosen from seed and step] --> M[GPT model<br/>plain, DDP or FSDP2]
+      M --> O[AdamW step]
+      O --> A[Agree<br/>one all-reduce: loss and stop flag]
+      A --> C[Checkpoint<br/>temporary directory, checksums, rename]
+    end
+    R0 -.- D
+    R0 <-. gradient exchange over NVLink or InfiniBand .-> RN
+```
 
-The findings log records every mishap. The ones that taught the most:
+There is one training loop, `til/train.py`, for all three modes. Batches are a
+pure function of the seed and the step number, so a resumed run replays the
+same data without saving a position, on any number of GPUs.
 
-- Two scaling jobs produced plausible, wrong numbers because of one throttled GPU, and
-  the wrong numbers agreed with a wrong prediction (F2.3, F2.4, F2.10).
-- The first resume test "failed" because GPU arithmetic is not repeatable by default,
-  not because the checkpoint lost anything (F1.6, F1.9).
-- Running across two nodes took five submissions: an unreachable network interface, a
-  wrong GPU assignment, an uneven process placement, a wrong meeting address (twice),
-  and mismatched network cards (F5.4 to F5.8). None could be reproduced on one node.
-
-## Layout
+**What is built here and what is not.** The trainer, model, data pipeline,
+checkpoint format, timing, fault injection, session runner and job scripts are
+in this repo. DDP, FSDP2 and the distributed checkpoint format are PyTorch's;
+NCCL moves the gradients. The dataset is TinyStories with the GPT-2 tokenizer.
 
 | Path | Contents |
 |---|---|
-| `til/` | The trainer: model, data, checkpointing, distributed setup, timing |
-| `til/bench/` | Benchmark and drill runners, and the report scripts |
-| `configs/` | One YAML file per experiment; `configs/sessions/` holds the job plans |
-| `scripts/` | Data preparation, local multi-process launcher, Slurm job scripts |
-| `tests/` | CPU tests, including 2-process data-parallel runs and kill drills |
-| `results/` | One directory per run: config, environment, raw trace, summary |
-| `docs/` | Design, decisions, predictions, findings |
+| [`til/train.py`](til/train.py), [`model.py`](til/model.py), [`data.py`](til/data.py) | The training loop, the GPT, step-indexed data loading |
+| [`til/dist.py`](til/dist.py) | Process setup: GPU binding, how processes find each other, DDP and FSDP2 wrapping |
+| [`til/checkpoint.py`](til/checkpoint.py), [`fault.py`](til/fault.py) | Atomic checksummed checkpoints, and the kill points used to test them |
+| [`til/timing.py`](til/timing.py) | The three step timers |
+| [`til/bench`](til/bench) | Session runner, gradient comparison, report scripts |
+| [`configs`](configs) | One YAML file per experiment; `sessions/` holds the job plans |
+| [`scripts`](scripts) | Data preparation, local launcher, Slurm job scripts, figures |
+| [`results`](results) | One directory per run: config, environment, raw trace, summary |
 
-## Quick start (CPU, no downloads)
+## Try it
+
+No GPU and no downloads are needed. The tests train a tiny model on synthetic
+data with one and two processes.
 
 ```bash
-uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python scripts/prepare_data.py --out data/toy --synthetic 200000 --vocab 512
-.venv/bin/python scripts/launch_local.py -n 2 -- -m til.train --config configs/toy.yaml
-.venv/bin/python -m pytest -q
+git clone --depth 1 https://github.com/ashwinvijayakumar24/training_infra_lab.git
+cd training_infra_lab
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+pytest -q                                            # 26 tests, about 3 minutes
+python scripts/prepare_data.py --out data/toy --synthetic 200000 --vocab 512
+python scripts/launch_local.py -n 2 -- -m til.train --config configs/toy.yaml
 ```
+
+The last command trains with DDP on two CPU processes. To run on GPUs under
+Slurm, prepare TinyStories and submit a plan:
+
+```bash
+python scripts/prepare_data.py --out data/tinystories
+bash scripts/slurm/submit.sh h200 4 00:30:00 til.bench.session configs/sessions/m2d.yaml
+```
+
+`submit.sh` reads the account and paths from `scripts/slurm/site.env`; copy
+[`site.env.example`](scripts/slurm/site.env.example) and fill it in.
+
+## Testing
+
+26 tests run on CPU in CI. They include 2-process DDP and FSDP2 runs, the kill
+drills (a process killed at each point inside a checkpoint write, a flipped
+bit, a stop signal sent to one process), and bit-exact resume. The GPU
+experiments are not tests; they are the plans in `configs/sessions/`, and their
+outputs are in `results/`.
+
+## Limits
+
+- Every run used a queue that can preempt jobs, and most configurations ran
+  once. Where runs were repeated they agreed within 2%, but small differences
+  are not findings.
+- One GPU type (H200) and one cluster. The scaling numbers depend on NVLink.
+- The InfiniBand two-node numbers include a throttled GPU and bracket the cost
+  without measuring it. The Ethernet numbers are clean.
+- 4-GPU speeds for FSDP2 came from a node with a hot GPU and are not quoted.
+  The FSDP2 against DDP speed comparison is from 2 GPUs.
+- The largest model trained to a useful loss is 30M parameters. The larger
+  models ran for hundreds of steps, to measure speed and memory.
+- Exact resume holds only with the repeatable model settings. With defaults,
+  nothing about a checkpoint can make two GPU runs agree.
+- It is a learning project and is not meant for production use.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Write-up](docs/WRITEUP.md) | Each stage in turn: the result, the cause, the limits |
+| [Findings log](docs/FINDINGS.md) | Every run, number, failure and mishap, in the order they happened |
+| [Predictions](docs/PREDICTIONS.md) | What I expected before each stage, never edited afterwards |
+| [Design](docs/DESIGN.md), [decision log](docs/DECISIONS.md) | How the trainer is put together, and the alternatives rejected |
+
+## License
+
+[MIT](LICENSE)

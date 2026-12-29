@@ -1,0 +1,37 @@
+name: CI
+
+# CPU-only by design. The GPU experiments (timing, scaling, FSDP2 memory, the
+# two-node run) are job plans in configs/sessions/ that run on a cluster, and
+# their outputs are committed under results/. Everything else is testable
+# without a GPU: the trainer, 2-process DDP and FSDP2, checkpoints, the kill
+# drills and bit-exact resume.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff==0.17.8"
+      - run: ruff check til tests scripts
+
+  test-cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install (CPU torch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0"
+          pip install -e ".[dev]"
+      - name: CPU tests
+        run: pytest -q
