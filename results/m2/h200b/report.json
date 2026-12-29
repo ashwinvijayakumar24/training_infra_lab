@@ -79,7 +79,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_n4_nosync_r2": {
    "tokens_per_s": 725989.0981137633,
@@ -158,7 +158,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_n4_r1": {
    "tokens_per_s": 532424.566746554,
@@ -241,7 +241,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_n4_r2": {
    "tokens_per_s": 549456.685456294,
@@ -324,7 +324,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n1_gpu0_r1": {
    "tokens_per_s": 222410.07363630814,
@@ -393,7 +393,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n1_gpu0_r2": {
    "tokens_per_s": 222752.49721990334,
@@ -461,7 +461,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n1_gpu2_r1": {
    "tokens_per_s": 222505.0022740723,
@@ -527,7 +527,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n1_gpu2_r2": {
    "tokens_per_s": 222014.12147423264,
@@ -594,7 +594,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n2_gpu0_r1": {
    "tokens_per_s": 312051.1399031773,
@@ -667,7 +667,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_strong_n2_gpu0_r2": {
    "tokens_per_s": 315633.59360348474,
@@ -740,7 +740,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n1_gpu0_r1": {
    "tokens_per_s": 207665.94000993643,
@@ -808,7 +808,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n1_gpu0_r2": {
    "tokens_per_s": 206761.59115154145,
@@ -874,7 +874,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n1_gpu2_r1": {
    "tokens_per_s": 207247.1903696576,
@@ -941,7 +941,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n1_gpu2_r2": {
    "tokens_per_s": 207214.53262955224,
@@ -1008,7 +1008,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n2_gpu0_r1": {
    "tokens_per_s": 306610.8795814548,
@@ -1081,7 +1081,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2_weak_n2_gpu0_r2": {
    "tokens_per_s": 316943.43159849657,
@@ -1154,7 +1154,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_n4_nosync_r1": {
    "tokens_per_s": 303399.13359620346,
@@ -1234,7 +1234,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_n4_nosync_r2": {
    "tokens_per_s": 255541.6026828856,
@@ -1313,7 +1313,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_n4_r1": {
    "tokens_per_s": 260861.96528143284,
@@ -1394,7 +1394,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_n4_r2": {
    "tokens_per_s": 276034.472460151,
@@ -1473,7 +1473,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n1_gpu0_r1": {
    "tokens_per_s": 105628.43344749986,
@@ -1543,7 +1543,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n1_gpu0_r2": {
    "tokens_per_s": 105706.81438223967,
@@ -1609,7 +1609,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n1_gpu2_r1": {
    "tokens_per_s": 105447.54740992088,
@@ -1676,7 +1676,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n1_gpu2_r2": {
    "tokens_per_s": 105375.85633348327,
@@ -1743,7 +1743,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n2_gpu0_r1": {
    "tokens_per_s": 153767.6245881751,
@@ -1814,7 +1814,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_strong_n2_gpu0_r2": {
    "tokens_per_s": 150653.91583350726,
@@ -1886,7 +1886,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n1_gpu0_r1": {
    "tokens_per_s": 96854.67997453803,
@@ -1955,7 +1955,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n1_gpu0_r2": {
    "tokens_per_s": 96890.14726852327,
@@ -2024,7 +2024,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n1_gpu2_r1": {
    "tokens_per_s": 96291.04706200087,
@@ -2091,7 +2091,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n1_gpu2_r2": {
    "tokens_per_s": 96639.35806803107,
@@ -2158,7 +2158,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n2_gpu0_r1": {
    "tokens_per_s": 160124.94374278275,
@@ -2229,7 +2229,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "g2m_weak_n2_gpu0_r2": {
    "tokens_per_s": 153219.2758588726,
@@ -2301,7 +2301,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n1_gpu0": {
    "tokens_per_s": 478631.0809840544,
@@ -2367,7 +2367,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n1_gpu1": {
    "tokens_per_s": 374659.47983719374,
@@ -2436,7 +2436,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n1_gpu2": {
    "tokens_per_s": 477549.6405732274,
@@ -2504,7 +2504,7 @@
      "was_busy": false
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n1_gpu3": {
    "tokens_per_s": 482343.21344292583,
@@ -2570,7 +2570,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n4": {
    "tokens_per_s": 1330632.0004210079,
@@ -2651,7 +2651,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "s30m_n4_nosync": {
    "tokens_per_s": 1095128.2678523518,
@@ -2731,7 +2731,7 @@
      "was_busy": true
     }
    },
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   }
  },
  "scaling": {

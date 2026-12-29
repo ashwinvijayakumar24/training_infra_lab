@@ -4,6 +4,10 @@ Append-only. Newest entries at the bottom. Each entry has a date, what was run, 
 raw files are, and what was learned. Failed runs, mistakes and dead ends are recorded here
 too: a wrong turn that is written down is not repeated.
 
+Node names, network addresses and file-system paths are replaced with placeholders
+(`node-a` to `node-e`, `10.0.x.x`, `/cluster/...`) here and in `results/`. The same
+placeholder always means the same machine. `node-a` is the node with the throttled GPU.
+
 ---
 
 ## 2026-12-25: research before any code
@@ -397,8 +401,8 @@ either read the dataset once first or discard the cold steps, or the first run o
 looks slow for a reason that has nothing to do with GPU count.
 
 **F1.11 Unexplained: this node's GPU ran slower, and got slower during the job.** Same
-code and GPU model as job 17660206, different node (`atl1-1-02-014-9-0` against
-`atl1-1-02-012-2-0`).
+code and GPU model as job 17660206, different node (`node-b` against
+`node-d`).
 
 | Run (in order) | Forward | Backward |
 |---|---|---|
@@ -443,7 +447,7 @@ What repeatability costs, measured on the same node in the same job:
 32% more time and 16% more memory, most of it from the written-out attention, which
 builds the full 512 x 512 attention matrix that the fused routine avoids. Decision:
 deterministic mode is for drills that compare runs bit for bit; scaling runs use the
-default. This node was `atl1-1-02-012-2-0`, the same one as job 17660206, and the
+default. This node was `node-d`, the same one as job 17660206, and the
 default model's step time matches that job (69.6 against 67.9 ms), unlike the slow node
 in F1.11.
 
@@ -611,7 +615,7 @@ batch shell and the job resubmits itself (job 17675339).
 
 ## 2026-12-26: M2, DDP on 1, 2 and 4 GPUs (job 17665936)
 
-4 x H200 on node `atl1-1-02-012-2-0`. Waited 5 h 37 min (submitted 20:41, started
+4 x H200 on node `node-d`. Waited 5 h 37 min (submitted 20:41, started
 02:18), ran 33 min 14 s; all 61 steps exited 0. Plan: `configs/sessions/m2.yaml`. Files:
 `results/m2/h200/`, summary in `report.json` from `python -m til.bench.m2_report`.
 
@@ -734,7 +738,7 @@ same state for both.
 
 ## 2026-12-26: M3, FSDP2 against DDP (job 17673489)
 
-4 x H200 on node `atl1-1-02-014-9-0`. Waited 57 min, ran 16 min 33 s; all 26 runs exited
+4 x H200 on node `node-b`. Waited 57 min, ran 16 min 33 s; all 26 runs exited
 0. Plan: `configs/sessions/m3.yaml`. Files: `results/m3/h200/`, summary in `report.json`
 from `python -m til.bench.m3_report`. GPT-2 large (774.0M parameters) and GPT-2 XL
 (1,557.6M), 1,024 tokens per sequence, bfloat16 autocast, 30 steps each. Memory is read
@@ -865,11 +869,11 @@ Slurm does 10 minutes before a time limit. Files: `results/m4/preempt/`.
 
 | Time | Event |
 |---|---|
-| 02:52:40 | Job 17675339 starts on node `atl1-1-02-012-2-0` |
+| 02:52:40 | Job 17675339 starts on node `node-d` |
 | 02:54:25 | Batch shell receives USR1; submits continuation 17675620; forwards the signal |
 | 02:54:25 | Both ranks log the signal; they agree to stop at step 2,547 and save |
 | 02:54:27 | Ranks exit with code 75; the job script logs "handed off to job 17675620" |
-| 03:42:27 | Continuation starts, on a different node (`atl1-1-02-014-9-0`) |
+| 03:42:27 | Continuation starts, on a different node (`node-b`) |
 | 03:42:27 | "resumed from step_00002547", nothing rejected, 0 steps lost |
 | 03:48:36 | Step 12,000 reached; exit 0; no further resubmission |
 
@@ -896,7 +900,7 @@ GPU time used by M4: 19 minutes of two H200s for the drills, 8 minutes of two fo
 
 ## 2026-12-26: M5 part 1, resume on fewer GPUs and `torch.compile` (job 17675461)
 
-4 x H200 on node `atl1-1-02-012-23-0`. Submitted 02:48, started 18:38: a wait of 15 h
+4 x H200 on node `node-a`. Submitted 02:48, started 18:38: a wait of 15 h
 50 min for a 45-minute request, the longest of the project. Ran 7 min 27 s; all 11 runs
 ended as expected. Plan: `configs/sessions/m5.yaml`. Files: `results/m5/h200/`.
 
@@ -962,7 +966,7 @@ place to separate heat from communication.
 
 ## 2026-12-26: M2 scaling, instrumented rerun (job 17675711)
 
-4 x H200 on node `atl1-1-02-012-23-0`. Submitted 02:58, started 18:46 (15 h 48 min in
+4 x H200 on node `node-a`. Submitted 02:58, started 18:46 (15 h 48 min in
 the queue), ran 18 min 35 s. 38 of 46 runs exited 0; 8 failed on a bug of mine (F2.5),
 so Slurm records the job as FAILED. Plan: `configs/sessions/m2b.yaml`. Files:
 `results/m2/h200b/`, summary in `report.json` from `python -m til.bench.m2b_report`.
@@ -1033,7 +1037,7 @@ until it finishes.
 
 ## 2026-12-26: M5 part 2, two nodes, first attempt (job 17675462): failed
 
-2 nodes x 2 H200 (`atl1-1-02-012-2-0` and `atl1-1-03-019-14-0`). Submitted 02:48,
+2 nodes x 2 H200 (`node-d` and `node-e`). Submitted 02:48,
 started 22:00 (19 h 12 min in the queue), ran 13 min 23 s. Files: `results/m5/nodes/`.
 
 **F5.4 Mistake: every run that spanned both nodes failed while the ranks were
@@ -1041,7 +1045,7 @@ connecting.** The three one-node runs worked. All five two-node runs ended after
 145 s with:
 
     RuntimeError: Failed to initialize NCCL communicator ...
-    NCCL Last Error: ncclOsSocketPollConnect: connect to 172.27.71.174<33139>
+    NCCL Last Error: ncclOsSocketPollConnect: connect to 10.0.71.174<33139>
     returned No route to host, exceeded error retry count after 35 attempts
 
 What happened, in order:
@@ -1050,8 +1054,8 @@ What happened, in order:
    others connect) worked. It uses the address Slurm gives for the launching node.
 2. NCCL, the library that then carries the gradients, opens its own connections, and
    chooses a network interface for them itself. It chose an InfiniBand address
-   (172.27.71.174). The nodes' host names resolve to a different network
-   (172.27.150.121 and 172.27.150.137).
+   (10.0.71.174). The nodes' host names resolve to a different network
+   (10.0.150.121 and 10.0.150.137).
 3. The other node could not reach that address, and NCCL gave up after 35 tries.
 
 So two networks connect these nodes, and only one of them was usable for this. I had
@@ -1069,7 +1073,7 @@ and DDP on two GPUs as listed in `results/m5/nodes/`.
 
 ## 2026-12-26: M2 scaling, third run, on a healthy node (job 17704009)
 
-4 x H200 on node `atl1-1-03-019-14-0`. Waited 2 h 58 min, ran 25 min 17 s; all 63 runs
+4 x H200 on node `node-e`. Waited 2 h 58 min, ran 25 min 17 s; all 63 runs
 exited 0. Plan: `configs/sessions/m2c.yaml`. Files: `results/m2/h200c/`, summary in
 `report.json` from `python -m til.bench.m2c_report`. No GPU reported thermal slowdown
 in any run (45 to 65 C, clocks 1,770 to 1,980 MHz), so every run counts as clean. Each
@@ -1136,12 +1140,12 @@ The offset fix of F2.5 is confirmed: `fix_offset2_n2` (2 ranks on GPUs 2 and 3 b
 
 ## 2026-12-26: M5 part 2, two nodes, second attempt (job 17710658): failed differently
 
-2 nodes x 2 H200 (`atl1-1-02-012-2-0`, `atl1-1-02-012-23-0`). Started 38 s after
+2 nodes x 2 H200 (`node-d`, `node-a`). Started 38 s after
 submission, ran 2 min. Files: `results/m5/nodes2/`.
 
 **F5.5 The interface fix worked; two more mistakes were behind it.** NCCL's log shows
 it connecting over the Ethernet interface as intended (`Bootstrap: Using
-eno12399np0:172.27.150.121`) and then choosing InfiniBand for the data (`Using network
+eno12399np0:10.0.150.121`) and then choosing InfiniBand for the data (`Using network
 IB`, five `mlx5` devices). So F5.4 is fixed. Each node has one Ethernet interface, four
 InfiniBand ones and a Docker bridge.
 
@@ -1161,7 +1165,7 @@ is the cost of having no way to test multi-node code except in the queue.
 
 ## 2026-12-27: M2 scaling for the 355M model (job 17711382), and M2 closed
 
-4 x H200 on node `atl1-1-03-019-14-0`, the same healthy node as job 17704009. Ran
+4 x H200 on node `node-e`, the same healthy node as job 17704009. Ran
 10 min 10 s; all 23 runs exited 0 and no GPU reported thermal slowdown. Plan:
 `configs/sessions/m2d.yaml`. Files: `results/m2/h200d/`, summary in `report.json` from
 `python -m til.bench.m2c_report results/m2/h200d`. 2-GPU numbers are medians over three
@@ -1205,7 +1209,7 @@ batch sizes they are not longer, and their gradients are bigger. M2 is closed.
 
 ## 2026-12-27: M5 part 2, two nodes, third attempt (job 17711375): hung
 
-2 nodes x 2 H200 (`atl1-1-02-012-2-0`, `atl1-1-02-014-9-0`). Ran 19 min 55 s, of which
+2 nodes x 2 H200 (`node-d`, `node-b`). Ran 19 min 55 s, of which
 19 min 29 s was one hung step. Files: `results/m5/nodes3/`.
 
 **F5.6 A one-node step hung because the ranks were told to meet on the wrong node.**
@@ -1216,7 +1220,7 @@ job's time limit.
 - Cause: the ranks find each other at an address where rank 0 listens. I had set that
   address to the node that ran `srun`, assuming rank 0 is always there. This time Slurm
   placed the one-node step on the *second* node of the job (the log names
-  `atl1-1-02-014-9-0`), so rank 1 kept trying an address on the first node where
+  `node-b`), so rank 1 kept trying an address on the first node where
   nothing listened, with a 30-minute timeout. Earlier jobs had put such steps on the
   first node, which is why this never showed. The new `--ntasks-per-node` of F5.5 is
   the likely reason the placement changed.
@@ -1232,7 +1236,7 @@ Fourth attempt: job 17717516, to `results/m5/nodes4`.
 
 ## 2026-12-27: M5 part 2, two nodes, fourth attempt (job 17717516): three new failures
 
-2 nodes x 2 H200 (`atl1-1-02-014-9-0`, `atl1-1-03-018-14-0`, in different racks).
+2 nodes x 2 H200 (`node-b`, `node-c`, in different racks).
 Waited 35 min, ran 7 min 45 s. Files: `results/m5/nodes4/`. Of eight steps one
 succeeded.
 
@@ -1270,7 +1274,7 @@ as a measurement of what InfiniBand is worth if it works.
 
 ## 2026-12-28: M5 part 2, two nodes, fifth attempt (job 17738118): it ran
 
-2 nodes x 2 H200 (`atl1-1-02-012-23-0`, `atl1-1-03-019-14-0`, different racks). Waited
+2 nodes x 2 H200 (`node-a`, `node-e`, different racks). Waited
 25 h 47 min, the longest wait of the project; ran 15 min 39 s. Files:
 `results/m5/nodes5/`. All eleven steps started. Nine finished. The two that used plain
 sockets were working but too slow for the 150 s limit, which is why Slurm lists the job

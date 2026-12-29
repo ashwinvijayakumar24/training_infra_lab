@@ -861,7 +861,7 @@
    },
    "gpu_peak_gb": 17.643419136,
    "batch_size": 16,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "g2_nosync_n4": {
    "tokens_per_s": 319036.85477311583,
@@ -875,7 +875,7 @@
    },
    "gpu_peak_gb": 17.643419136,
    "batch_size": 16,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "g2m_nosync_n2": {
    "tokens_per_s": 78070.88036788194,
@@ -889,7 +889,7 @@
    },
    "gpu_peak_gb": 18.638739456,
    "batch_size": 8,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "g2m_nosync_n4": {
    "tokens_per_s": 150700.10100792942,
@@ -903,7 +903,7 @@
    },
    "gpu_peak_gb": 18.638739456,
    "batch_size": 8,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "s30m_nosync_n4": {
    "tokens_per_s": 895299.9131888899,
@@ -917,7 +917,7 @@
    },
    "gpu_peak_gb": 23.106081792,
    "batch_size": 64,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "s30m_strong_n4": {
    "tokens_per_s": 446007.6517839411,
@@ -931,7 +931,7 @@
    },
    "gpu_peak_gb": 6.183146496,
    "batch_size": 16,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "s30m_weak_n1": {
    "tokens_per_s": 356211.40318427474,
@@ -945,7 +945,7 @@
    },
    "gpu_peak_gb": 22.9855104,
    "batch_size": 64,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "s30m_weak_n2": {
    "tokens_per_s": 449200.69637891697,
@@ -959,7 +959,7 @@
    },
    "gpu_peak_gb": 23.106081792,
    "batch_size": 64,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   },
   "s30m_weak_n4": {
    "tokens_per_s": 712018.8521307467,
@@ -973,7 +973,7 @@
    },
    "gpu_peak_gb": 23.106081792,
    "batch_size": 64,
-   "host": "atl1-1-02-012-2-0.pace.gatech.edu"
+   "host": "node-d"
   }
  },
  "session": {

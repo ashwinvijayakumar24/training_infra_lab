@@ -20,7 +20,7 @@
    "peak_reserved_gb": 13.511950336,
    "state_gb": 0.603159552,
    "state_bytes_per_param": 20.01003860020128,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "ddp_nosync": {
    "model": "30m",
@@ -40,7 +40,7 @@
    "peak_reserved_gb": 13.511950336,
    "state_gb": 0.603159552,
    "state_bytes_per_param": 20.01003860020128,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "fsdp": {
    "model": "30m",
@@ -60,7 +60,7 @@
    "peak_reserved_gb": 13.459521536,
    "state_gb": 0.241484288,
    "state_bytes_per_param": 8.01132952002412,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu",
+   "host": "node-a",
    "checkpoint": {
     "step": 30,
     "seconds": 1.5722003019982367,
@@ -86,7 +86,7 @@
    "peak_reserved_gb": 10.223616,
    "state_gb": 0.995732992,
    "state_bytes_per_param": 8.001723949943734,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "fsdp_killed": {
    "model": "30m",
@@ -106,7 +106,7 @@
    "peak_reserved_gb": 13.459521536,
    "state_gb": 0.241483776,
    "state_bytes_per_param": 8.011312534236977,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu",
+   "host": "node-a",
    "checkpoint": {
     "step": 30,
     "seconds": 1.3929619420014205,
@@ -132,7 +132,7 @@
    "peak_reserved_gb": 13.34837248,
    "state_gb": 0.241483776,
    "state_bytes_per_param": 8.011312534236977,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   },
   "fsdp_no_reshard": {
    "model": "30m",
@@ -152,7 +152,7 @@
    "peak_reserved_gb": 13.50565888,
    "state_gb": 0.241483776,
    "state_bytes_per_param": 8.011312534236977,
-   "host": "atl1-1-02-012-23-0.pace.gatech.edu"
+   "host": "node-a"
   }
  },
  "comparison": {}

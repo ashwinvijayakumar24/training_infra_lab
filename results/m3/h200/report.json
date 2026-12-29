@@ -20,7 +20,7 @@
    "peak_reserved_gb": 33.783021568,
    "state_gb": 12.38483712,
    "state_bytes_per_param": 16.0004597237358,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_ddp_ckpt_n4": {
    "model": "gpt2-large",
@@ -40,7 +40,7 @@
    "peak_reserved_gb": 33.887879168,
    "state_gb": 15.480957696,
    "state_bytes_per_param": 20.000460054472303,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu",
+   "host": "node-b",
    "checkpoint": {
     "step": 20,
     "seconds": 23.73492613799317,
@@ -66,7 +66,7 @@
    "peak_reserved_gb": 23.932698624,
    "state_gb": 15.480891904,
    "state_bytes_per_param": 20.000375055191654,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_ddp_n2_b8": {
    "model": "gpt2-large",
@@ -86,7 +86,7 @@
    "peak_reserved_gb": 33.887879168,
    "state_gb": 15.48095744,
    "state_bytes_per_param": 20.0004597237358,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_ddp_n4_b4": {
    "model": "gpt2-large",
@@ -106,7 +106,7 @@
    "peak_reserved_gb": 23.932698624,
    "state_gb": 15.480891904,
    "state_bytes_per_param": 20.000375055191654,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_ddp_n4_b8": {
    "model": "gpt2-large",
@@ -126,7 +126,7 @@
    "peak_reserved_gb": 33.887879168,
    "state_gb": 15.48095744,
    "state_bytes_per_param": 20.0004597237358,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_ckpt_n4": {
    "model": "gpt2-large",
@@ -146,7 +146,7 @@
    "peak_reserved_gb": 25.199378432,
    "state_gb": 3.096696064,
    "state_bytes_per_param": 4.0007438263897965,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu",
+   "host": "node-b",
    "checkpoint": {
     "step": 20,
     "seconds": 21.92688090699812,
@@ -172,7 +172,7 @@
    "peak_reserved_gb": 23.060283392,
    "state_gb": 3.096695808,
    "state_bytes_per_param": 4.000743495653295,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_n2_b4": {
    "model": "gpt2-large",
@@ -192,7 +192,7 @@
    "peak_reserved_gb": 18.39202304,
    "state_gb": 6.192541184,
    "state_bytes_per_param": 8.000388284651677,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_n2_b8": {
    "model": "gpt2-large",
@@ -212,7 +212,7 @@
    "peak_reserved_gb": 28.284289024,
    "state_gb": 6.19260672,
    "state_bytes_per_param": 8.000472953195825,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_n4_b4": {
    "model": "gpt2-large",
@@ -232,7 +232,7 @@
    "peak_reserved_gb": 15.286140928,
    "state_gb": 3.096630272,
    "state_bytes_per_param": 4.000658827109148,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_n4_b8": {
    "model": "gpt2-large",
@@ -252,7 +252,7 @@
    "peak_reserved_gb": 25.199378432,
    "state_gb": 3.096695808,
    "state_bytes_per_param": 4.000743495653295,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_fsdp_noreshard_n4_b8": {
    "model": "gpt2-large",
@@ -272,7 +272,7 @@
    "peak_reserved_gb": 27.780972544,
    "state_gb": 3.096695808,
    "state_bytes_per_param": 4.000743495653295,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "L_single_b8": {
    "model": "gpt2-large",
@@ -292,7 +292,7 @@
    "peak_reserved_gb": 30.805065728,
    "state_gb": 12.38483712,
    "state_bytes_per_param": 16.0004597237358,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_ddp_bucketview_n4_b8": {
    "model": "gpt2-xl",
@@ -312,7 +312,7 @@
    "peak_reserved_gb": 57.21030656,
    "state_gb": 24.922505728,
    "state_bytes_per_param": 16.000466437324025,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_ddp_n2_b4": {
    "model": "gpt2-xl",
@@ -332,7 +332,7 @@
    "peak_reserved_gb": 42.486202368,
    "state_gb": 31.152971776,
    "state_bytes_per_param": 20.00048007872568,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_ddp_n2_b8": {
    "model": "gpt2-xl",
@@ -352,7 +352,7 @@
    "peak_reserved_gb": 57.60876544,
    "state_gb": 31.153037312,
    "state_bytes_per_param": 20.000522153410298,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_ddp_n4_b4": {
    "model": "gpt2-xl",
@@ -372,7 +372,7 @@
    "peak_reserved_gb": 42.486202368,
    "state_gb": 31.152971776,
    "state_bytes_per_param": 20.00048007872568,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_ddp_n4_b8": {
    "model": "gpt2-xl",
@@ -392,7 +392,7 @@
    "peak_reserved_gb": 57.60876544,
    "state_gb": 31.153037312,
    "state_bytes_per_param": 20.000522153410298,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_mp_n4_b8": {
    "model": "gpt2-xl",
@@ -412,7 +412,7 @@
    "peak_reserved_gb": 35.43138304,
    "state_gb": 6.231376384,
    "state_bytes_per_param": 4.000598085067699,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_n2_b4": {
    "model": "gpt2-xl",
@@ -432,7 +432,7 @@
    "peak_reserved_gb": 30.861688832,
    "state_gb": 12.461638144,
    "state_bytes_per_param": 8.00048057178839,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_n2_b8": {
    "model": "gpt2-xl",
@@ -452,7 +452,7 @@
    "peak_reserved_gb": 45.669679104,
    "state_gb": 12.46170368,
    "state_bytes_per_param": 8.000522646473009,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_n4_b4": {
    "model": "gpt2-xl",
@@ -472,7 +472,7 @@
    "peak_reserved_gb": 24.628953088,
    "state_gb": 6.231310848,
    "state_bytes_per_param": 4.000556010383079,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_n4_b8": {
    "model": "gpt2-xl",
@@ -492,7 +492,7 @@
    "peak_reserved_gb": 39.45791488,
    "state_gb": 6.231376384,
    "state_bytes_per_param": 4.000598085067699,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_fsdp_noreshard_n4_b8": {
    "model": "gpt2-xl",
@@ -512,7 +512,7 @@
    "peak_reserved_gb": 44.809846784,
    "state_gb": 6.231376384,
    "state_bytes_per_param": 4.000598085067699,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   },
   "XL_single_b8": {
    "model": "gpt2-xl",
@@ -532,7 +532,7 @@
    "peak_reserved_gb": 51.23342336,
    "state_gb": 24.922555904,
    "state_bytes_per_param": 16.000498650754437,
-   "host": "atl1-1-02-014-9-0.pace.gatech.edu"
+   "host": "node-b"
   }
  },
  "comparison": {

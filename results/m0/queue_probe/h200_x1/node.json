@@ -1,6 +1,6 @@
 {
  "time_unix": 1798234524.3333576,
- "host": "atl1-1-02-012-23-0.pace.gatech.edu",
+ "host": "node-a",
  "slurm": {
   "SLURM_JOB_GPUS": "7",
   "SLURM_JOB_PARTITION": "gpu-h200",
@@ -10,7 +10,7 @@
   "CUDA_VISIBLE_DEVICES": "0",
   "SLURM_MEM_PER_NODE": "49152",
   "SLURM_JOB_ID": "17658060",
-  "SLURM_JOB_NODELIST": "atl1-1-02-012-23-0",
+  "SLURM_JOB_NODELIST": "node-a",
   "SLURM_STEP_GPUS": "7"
  },
  "gpus": "0, NVIDIA H200, 143771 MiB, 620.70.10, 00000000:DB:00.0",
