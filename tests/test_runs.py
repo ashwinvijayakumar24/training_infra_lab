@@ -4,6 +4,7 @@ CPU stand-in for NCCL on GPUs; the trainer code is the same."""
 from __future__ import annotations
 
 import json
+import sys
 
 import pytest
 from conftest import losses
@@ -85,10 +86,16 @@ def test_a_stop_signal_to_one_rank_stops_all_ranks_at_the_same_step(run, tmp_pat
 
 def test_without_kill_on_bad_exit_the_surviving_rank_hangs(run, tmp_path):
     """Why one dead process ends the job: the survivor waits in a collective for a peer
-    that will never answer. Only the launcher's timeout ends this run (exit code 124)."""
+    that will never answer. Only the launcher's timeout ends this run (exit code 124).
+
+    That is what NCCL does on GPUs (docs/FINDINGS.md F4.1) and what this CPU run does on
+    macOS. On Linux the CPU backend, gloo over local TCP, is told that the connection was
+    reset, so the survivor raises and the run ends with the dead rank's code, 137 (F6.1).
+    Either way the run must not finish its steps."""
     proc = run(tmp_path / "run", n=2, env={"TIL_FAULT": "step_10@1"}, max_steps=100000, ckpt_every=0,
                timeout=12, launcher_args=("--no-kill-on-bad-exit",))
-    assert proc.returncode in (124, 1, 134), proc.stdout[-2000:]
+    assert proc.returncode in (124, 1, 134, 137), proc.stdout[-2000:]
+    assert "[train] done" not in proc.stdout
     (tmp_path / "outcome.txt").write_text(f"{proc.returncode}\n{proc.stdout[-1500:]}\n{proc.stderr[-1500:]}")
 
 
@@ -206,6 +213,9 @@ def test_session_drill_options_expected_failure_hang_requeue_and_shared_director
             "precision=fp32, warmup_steps=5, {}]"
     plan = tmp_path / "plan.yaml"
     out = tmp_path / "out"
+    # With one rank killed, the survivor hangs on macOS (and under NCCL on GPUs) but
+    # raises "Connection reset by peer" under gloo on Linux (docs/FINDINGS.md F6.1).
+    dead_peer = "hang" if sys.platform == "darwin" else "fail"
     plan.write_text(f"""
 out: {out}
 steps:
@@ -213,7 +223,7 @@ steps:
     ranks: 2
     kill_on_bad_exit: false
     timeout: 8
-    expect: hang
+    expect: {dead_peer}
     env: {{TIL_FAULT: "step_10@1"}}
     args: {train.format("max_steps=100000, ckpt_every=0")}
   - name: stop
@@ -237,7 +247,7 @@ steps:
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
     recs = [json.loads(line) for line in (out / "session.jsonl").read_text().splitlines()]
     by_name = {r["name"]: r for r in recs}
-    assert by_name["hang"]["timed_out"] and by_name["run"]["exit_code"] != 0
+    assert by_name["hang"]["timed_out"] == (dead_peer == "hang") and by_name["run"]["exit_code"] != 0
     assert [r["exit_code"] for r in recs if r["name"] == "stop"] == [EXIT_REQUEUE, 0]
     flipped = json.loads((out / "flip" / "result.json").read_text())
     assert flipped["find_latest"] == "step_00000015" and flipped["rejected"][0]["checkpoint"] == "step_00000030"

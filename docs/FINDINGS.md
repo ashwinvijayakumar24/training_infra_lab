@@ -1338,3 +1338,27 @@ about 47 hours of queue time for under an hour of running. The causes, in order:
 unreachable network interface (F5.4), a wrong GPU assignment and an uneven task
 placement (F5.5), a wrong meeting address (F5.6), the same again plus mismatched
 network cards (F5.7). None could be reproduced on one node.
+
+## 2026-12-28: after the project, continuous integration on Linux
+
+The repository gained a CPU-only test run on GitHub's Linux machines
+(`.github/workflows/ci.yml`). Until now the tests had only run on a Mac.
+
+**F6.1 On Linux the CPU backend notices a dead peer; two tests had assumed it does
+not.** 24 of 26 tests passed on the first run. The two failures both kill one of two
+ranks and expect the survivor to hang in the next collective. On the Mac it does. On
+Linux, gloo (the CPU backend, over local TCP) is told the connection was reset, the
+survivor raises `Connection reset by peer`, and the run ends by itself with the dead
+rank's exit code, 137.
+
+- This does not change F4.1. On GPUs the backend is NCCL, and there the survivor hung
+  for 119 s until the drill's own limit. Whether a survivor hangs or fails depends on
+  the backend and the operating system, which is one more reason the launcher has to
+  end the job and not rely on the ranks noticing.
+- The tests were asserting the Mac's behaviour. The hang test now accepts both
+  endings and asserts the run never finishes its steps. The session test expects its dead-peer step
+  to hang on a Mac and to fail on Linux. (My first fix removed the kill and let a
+  healthy run reach its time limit. That failed too: a healthy run handles the stop
+  signal, saves, and exits with the "resubmit me" code, which is correct behaviour and
+  not a hang.)
+- Lesson: tests that had only ever run on one machine were describing that machine.
